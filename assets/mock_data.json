@@ -1,0 +1,279 @@
+{
+  "categories": ["Tech", "Design", "Music", "Languages"],
+  "currentUser": {
+    "id": "me",
+    "name": "Aarav Mehta",
+    "college": "Riverdale College of Engineering",
+    "area": "Koramangala",
+    "color": "#5B5BD6",
+    "bio": "3rd-year CSE student who loves building apps and teaching what I know. Always up for a coffee-and-code swap near campus.",
+    "teach": ["Flutter", "Python Basics", "Git & GitHub", "Chess"],
+    "learn": ["Guitar", "UI Design in Figma", "Spanish", "Hindi"],
+    "swapsCompleted": 7
+  },
+  "templates": {
+    "swapRequest": "Hi {name}! I would love to learn {skill} and can teach you {offered} in return.",
+    "swapAccepted": "Swap accepted! {offered} ⇄ {wanted}. When are you free to get started?",
+    "swapCompleted": "Swap marked as completed ✅ Thanks for teaching me!",
+    "postDescription": "Happy to teach {skill}. Looking for someone who can help me with {wants}."
+  },
+  "autoReplies": [
+    "Sounds great! 🙌",
+    "Perfect, that works for me.",
+    "Nice, I'll bring my laptop.",
+    "Let me check my timetable and confirm.",
+    "Awesome, looking forward to it!",
+    "Can we do the library café this time?"
+  ],
+  "peers": [
+    {
+      "id": "u1", "name": "Priya Nair", "area": "Koramangala", "distanceKm": 0.6,
+      "color": "#E5484D", "rating": 4.9, "swaps": 18,
+      "bio": "Design major. I sketch, prototype and obsess over spacing.",
+      "teach": ["UI Design in Figma", "Logo Design", "Sketching"],
+      "learn": ["Flutter", "Public Speaking"]
+    },
+    {
+      "id": "u2", "name": "Rohan Kapoor", "area": "HSR Layout", "distanceKm": 1.2,
+      "color": "#F76B15", "rating": 4.7, "swaps": 11,
+      "bio": "Plays in the college band. Weekend jam sessions are my thing.",
+      "teach": ["Acoustic Guitar", "Music Theory"],
+      "learn": ["Python Basics", "Video Editing"]
+    },
+    {
+      "id": "u3", "name": "Sneha Iyer", "area": "Indiranagar", "distanceKm": 2.4,
+      "color": "#12A594", "rating": 4.8, "swaps": 14,
+      "bio": "Linguistics nerd. Spanish and French are my favourite party tricks.",
+      "teach": ["Spanish", "French", "English Writing"],
+      "learn": ["Data Structures", "Photography"]
+    },
+    {
+      "id": "u4", "name": "Karthik Reddy", "area": "BTM Layout", "distanceKm": 3.1,
+      "color": "#3E63DD", "rating": 4.6, "swaps": 9,
+      "bio": "Backend tinkerer. Currently deep in algorithms for placements.",
+      "teach": ["Data Structures", "Java", "SQL"],
+      "learn": ["Guitar", "Public Speaking"]
+    },
+    {
+      "id": "u5", "name": "Ananya Das", "area": "Jayanagar", "distanceKm": 4.5,
+      "color": "#AB4ABA", "rating": 5.0, "swaps": 22,
+      "bio": "Classical vocalist and Hindi tutor. Happy to teach swar basics.",
+      "teach": ["Hindi", "Classical Vocals", "Harmonium"],
+      "learn": ["Excel & Data Analysis", "Flutter"]
+    },
+    {
+      "id": "u6", "name": "Vikram Singh", "area": "Koramangala", "distanceKm": 0.9,
+      "color": "#30A46C", "rating": 4.5, "swaps": 6,
+      "bio": "Machine learning enthusiast. Kaggle in the evenings.",
+      "teach": ["Machine Learning", "Python Basics", "Pandas"],
+      "learn": ["UI Design in Figma", "Chess"]
+    },
+    {
+      "id": "u7", "name": "Meera Joshi", "area": "HSR Layout", "distanceKm": 1.8,
+      "color": "#D6409F", "rating": 4.8, "swaps": 16,
+      "bio": "Motion designer. I make things move on screen.",
+      "teach": ["Video Editing", "After Effects", "Canva Basics"],
+      "learn": ["Acoustic Guitar", "German"]
+    },
+    {
+      "id": "u8", "name": "Arjun Menon", "area": "Whitefield", "distanceKm": 9.8,
+      "color": "#0090FF", "rating": 4.4, "swaps": 5,
+      "bio": "Web dev. React by day, keyboard player by night.",
+      "teach": ["React", "JavaScript", "Keyboard / Piano"],
+      "learn": ["Spanish", "Photography"]
+    },
+    {
+      "id": "u9", "name": "Divya Pillai", "area": "Indiranagar", "distanceKm": 2.9,
+      "color": "#C2410C", "rating": 4.9, "swaps": 20,
+      "bio": "Photography club lead. Golden hour is always the answer.",
+      "teach": ["Photography", "Lightroom Editing"],
+      "learn": ["Web Development", "French"]
+    },
+    {
+      "id": "u10", "name": "Imran Sheikh", "area": "BTM Layout", "distanceKm": 3.6,
+      "color": "#7C66DC", "rating": 4.6, "swaps": 8,
+      "bio": "Cybersecurity club member. CTFs are my idea of fun.",
+      "teach": ["Linux & Terminal", "Ethical Hacking Basics"],
+      "learn": ["Public Speaking", "UI Design in Figma"]
+    },
+    {
+      "id": "u11", "name": "Tanvi Kulkarni", "area": "Jayanagar", "distanceKm": 5.2,
+      "color": "#1F8A70", "rating": 4.7, "swaps": 12,
+      "bio": "Debate captain. I can help you speak with confidence.",
+      "teach": ["Public Speaking", "German", "Debate"],
+      "learn": ["Excel & Data Analysis", "Ukulele"]
+    },
+    {
+      "id": "u12", "name": "Rahul Verma", "area": "Marathahalli", "distanceKm": 7.4,
+      "color": "#B45309", "rating": 4.3, "swaps": 4,
+      "bio": "Mechanical engineering student who secretly loves coding.",
+      "teach": ["AutoCAD", "Chess"],
+      "learn": ["Python Basics", "Git & GitHub"]
+    },
+    {
+      "id": "u13", "name": "Kavya Shetty", "area": "Koramangala", "distanceKm": 0.8,
+      "color": "#CA3A8B", "rating": 4.7, "swaps": 10,
+      "bio": "UX student who loves wireframes, sticky notes and filter coffee.",
+      "teach": ["Wireframing", "User Research"],
+      "learn": ["Flutter", "Public Speaking"]
+    },
+    {
+      "id": "u14", "name": "Nikhil Bhat", "area": "HSR Layout", "distanceKm": 1.5,
+      "color": "#2F6FEB", "rating": 4.5, "swaps": 7,
+      "bio": "Bassist in the college band. Groove first, theory later.",
+      "teach": ["Bass Guitar", "Ukulele"],
+      "learn": ["Python Basics", "Video Editing"]
+    },
+    {
+      "id": "u15", "name": "Isha Banerjee", "area": "Indiranagar", "distanceKm": 2.1,
+      "color": "#0E9F8E", "rating": 4.8, "swaps": 13,
+      "bio": "Literature student. Bengali at home, French by choice.",
+      "teach": ["French", "Bengali", "Creative Writing"],
+      "learn": ["Git & GitHub", "Photography"]
+    },
+    {
+      "id": "u16", "name": "Meghana Pai", "area": "Jayanagar", "distanceKm": 4.1,
+      "color": "#9B51E0", "rating": 4.9, "swaps": 19,
+      "bio": "Carnatic vocalist and Hindi tutor. Patient with beginners.",
+      "teach": ["Hindi", "Carnatic Vocals"],
+      "learn": ["Excel & Data Analysis", "Flutter"]
+    },
+    {
+      "id": "u17", "name": "Sanjay Nambiar", "area": "Koramangala", "distanceKm": 1.1,
+      "color": "#2E8B57", "rating": 4.6, "swaps": 9,
+      "bio": "Stats and data science. I explain maths with cricket examples.",
+      "teach": ["Statistics & ML Basics", "R Programming"],
+      "learn": ["Chess", "Public Speaking"]
+    },
+    {
+      "id": "u18", "name": "Tara Mathew", "area": "HSR Layout", "distanceKm": 2.2,
+      "color": "#D9480F", "rating": 4.8, "swaps": 15,
+      "bio": "Motion graphics and reels. If it moves, I can animate it.",
+      "teach": ["Motion Graphics", "Premiere Pro"],
+      "learn": ["Flutter", "Acoustic Guitar"]
+    }
+  ],
+  "posts": [
+    {
+      "id": "p1", "userId": "u1", "category": "Design",
+      "skill": "UI Design in Figma", "wants": "Flutter basics",
+      "description": "I can walk you through auto-layout, components and building a clean mobile prototype from scratch.",
+      "timeAgo": "12 min ago", "likes": 24
+    },
+    {
+      "id": "p2", "userId": "u2", "category": "Music",
+      "skill": "Acoustic Guitar", "wants": "Python Basics",
+      "description": "Chords, strumming patterns and your first three songs. Bring your own guitar if you have one!",
+      "timeAgo": "45 min ago", "likes": 31
+    },
+    {
+      "id": "p3", "userId": "u3", "category": "Languages",
+      "skill": "Conversational Spanish", "wants": "Data Structures",
+      "description": "Weekly 1-hour sessions focused on speaking. Perfect if you are planning an exchange semester.",
+      "timeAgo": "1 hr ago", "likes": 18
+    },
+    {
+      "id": "p4", "userId": "u4", "category": "Tech",
+      "skill": "Data Structures & Algorithms", "wants": "Guitar for beginners",
+      "description": "Arrays to graphs with interview-style problems. I have solved 400+ questions and can share my notes.",
+      "timeAgo": "2 hrs ago", "likes": 42
+    },
+    {
+      "id": "p5", "userId": "u5", "category": "Languages",
+      "skill": "Hindi (Reading & Writing)", "wants": "Excel & Data Analysis",
+      "description": "Devanagari script, common phrases and grammar basics, taught at your pace over chai.",
+      "timeAgo": "3 hrs ago", "likes": 15
+    },
+    {
+      "id": "p6", "userId": "u6", "category": "Tech",
+      "skill": "Machine Learning with Python", "wants": "UI Design in Figma",
+      "description": "Build your first classifier with scikit-learn and learn how to present results clearly.",
+      "timeAgo": "5 hrs ago", "likes": 37
+    },
+    {
+      "id": "p7", "userId": "u7", "category": "Design",
+      "skill": "Video Editing & Reels", "wants": "Acoustic Guitar",
+      "description": "Cuts, transitions, colour grading and captions using free tools. Ideal for club promos.",
+      "timeAgo": "6 hrs ago", "likes": 27
+    },
+    {
+      "id": "p8", "userId": "u9", "category": "Design",
+      "skill": "Mobile Photography", "wants": "Web Development",
+      "description": "Composition, natural light and quick Lightroom edits. All you need is your phone.",
+      "timeAgo": "Yesterday", "likes": 33
+    },
+    {
+      "id": "p9", "userId": "u10", "category": "Tech",
+      "skill": "Linux & Terminal Skills", "wants": "Public Speaking",
+      "description": "Shell scripting, permissions and setting up a dev environment the right way.",
+      "timeAgo": "Yesterday", "likes": 12
+    },
+    {
+      "id": "p10", "userId": "u11", "category": "Languages",
+      "skill": "German for Beginners (A1)", "wants": "Ukulele",
+      "description": "Greetings, numbers and everyday conversation. I cleared A2 last year and love teaching.",
+      "timeAgo": "2 days ago", "likes": 9
+    },
+    {
+      "id": "p11", "userId": "u8", "category": "Music",
+      "skill": "Keyboard / Piano Basics", "wants": "Spanish",
+      "description": "Scales, chord progressions and playing by ear. Practice room access available on campus.",
+      "timeAgo": "2 days ago", "likes": 14
+    },
+    {
+      "id": "p12", "userId": "u2", "category": "Music",
+      "skill": "Music Theory Made Easy", "wants": "Video Editing",
+      "description": "Understand scales, keys and chord progressions without the textbook headache.",
+      "timeAgo": "3 days ago", "likes": 19
+    }
+  ],
+  "requests": [
+    {
+      "id": "r1", "userId": "u13", "offered": "Wireframing", "wanted": "Flutter",
+      "message": "Hi Aarav! I saw your Flutter post. I'd love to learn the basics, and I can teach you wireframing in return.",
+      "timeAgo": "10 min ago"
+    },
+    {
+      "id": "r2", "userId": "u14", "offered": "Bass Guitar", "wanted": "Python Basics",
+      "message": "Hey! Want to swap bass lessons for Python? I can do Saturday afternoons.",
+      "timeAgo": "1 hr ago"
+    },
+    {
+      "id": "r3", "userId": "u15", "offered": "French", "wanted": "Git & GitHub",
+      "message": "Bonjour! I'm starting a group project and need to learn Git. Happy to teach you French in return.",
+      "timeAgo": "3 hrs ago"
+    },
+    {
+      "id": "r4", "userId": "u12", "offered": "Chess", "wanted": "Python Basics",
+      "message": "Hi, I'm a decent chess player and could use help starting with Python for my lab course.",
+      "timeAgo": "Yesterday"
+    }
+  ],
+  "chats": [
+    {
+      "id": "c1", "userId": "u16",
+      "messages": [
+        { "fromMe": false, "text": "Hi Aarav! Ready for our Hindi session on Thursday?", "time": "10:02 AM" },
+        { "fromMe": true, "text": "Yes! I've practised the alphabet you shared.", "time": "10:05 AM" },
+        { "fromMe": false, "text": "Wonderful. Bring your notebook, I'll quiz you on the alphabet first.", "time": "10:07 AM" },
+        { "fromMe": true, "text": "Perfect, see you at the library café at 4?", "time": "10:08 AM" }
+      ]
+    },
+    {
+      "id": "c2", "userId": "u17",
+      "messages": [
+        { "fromMe": true, "text": "Hey Sanjay, thanks for the stats notes!", "time": "Yesterday" },
+        { "fromMe": false, "text": "Anytime. Did the confusion matrix part make sense?", "time": "Yesterday" },
+        { "fromMe": true, "text": "Mostly. Can we go through precision vs recall once more?", "time": "Yesterday" }
+      ]
+    },
+    {
+      "id": "c3", "userId": "u18",
+      "messages": [
+        { "fromMe": false, "text": "I exported the reel. Check the colour grading!", "time": "Mon" },
+        { "fromMe": true, "text": "That looks amazing! Can you show me the transitions next time?", "time": "Mon" },
+        { "fromMe": false, "text": "Sure! And I'm still waiting for that Flutter demo 😄", "time": "Mon" }
+      ]
+    }
+  ]
+}

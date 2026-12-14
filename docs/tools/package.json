@@ -1,0 +1,17 @@
+{
+  "name": "skillswap-docs-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Builds the SkillSwap Technical Document and User Manual PDF from the HTML chapters in ../parts",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node check.mjs"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "puppeteer-core": "^26.1.0"
+  }
+}
+

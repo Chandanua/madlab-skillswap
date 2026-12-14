@@ -1,0 +1,12 @@
+<p>The release APK that is delivered with this document (<code>SkillSwap.apk</code>, 49.4 MiB) was installed and exercised on an Android 16 (API 36) x86_64 emulator with a Pixel 7 profile (1080 &times; 2400 px at 420 dpi). It is the same file a phone receives, and every screenshot in this document was captured from that run. It has not yet been tried on a physical phone, because none was connected to the build machine.</p>
+<table class="spec compact"><caption>Checks performed on the emulator with the release build</caption>
+<thead><tr><th>Area</th><th>What was done</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Install and launch</td><td><code>adb install -r</code>, cold start</td><td>Installs cleanly. Home opens in Poppins and the Swaps tab shows a badge with 4.</td></tr>
+<tr><td>Home</td><td>Music filter, <span class="ui">Request Swap</span>, bookmarks, Saved sheet</td><td>The filter shows only Music posts. The button changes to <span class="ui">Requested</span> and its SnackBar disappears by itself. The Saved sheet lists the three bookmarked posts and Android Back closes it.</td></tr>
+<tr><td>Explore</td><td>Search for &ldquo;guitar&rdquo;</td><td>The list shrinks to 5 peers, still sorted by distance, with a clear button in the search box.</td></tr>
+<tr><td>Post</td><td>Empty submit, then a valid submit</td><td>The empty form shows three error messages. After a valid submit the new card is on top of Home with a <span class="ui">Your post</span> tag and a confirmation SnackBar.</td></tr>
+<tr><td>Swaps and chat</td><td>Sent section, <span class="ui">Accept</span>, sending a message</td><td>The sent request is listed under Sent. Accepting opens the Messages tab with the new chat on top and an <span class="ui">OPEN</span> action. A short message gets a short bubble and the mock reply arrives by itself within a few seconds.</td></tr>
+<tr><td>Profile</td><td>Stat cards, skill chips, dark mode switch</td><td>The three stat cards have equal height. The skill from the new post appears in the chips. Switching to dark mode restyles every screen.</td></tr>
+<tr><td>Package</td><td><code>aapt2 dump badging</code>, <code>apksigner verify</code></td><td>minSdk 24, targetSdk 36, ABIs arm64-v8a, armeabi-v7a and x86_64, no internet permission, and a valid APK Signature Scheme v2 signature.</td></tr>
+</tbody></table>

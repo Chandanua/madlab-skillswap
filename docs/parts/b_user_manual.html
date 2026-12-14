@@ -1,0 +1,700 @@
+<section class="chapter" id="m-welcome">
+<h1>Welcome to SkillSwap</h1>
+<p class="lead">SkillSwap lets students trade skills with people nearby: you teach something you know, you learn something you want, and no money changes hands. This manual shows you how to install the app and how to use every screen.</p>
+
+<h2>What SkillSwap is</h2>
+<p>SkillSwap is a barter-style learning app. Instead of paying for lessons, you swap them: for example, you teach Flutter and learn the guitar, or you teach Python and learn UI design. You browse skill posts from students near you, ask for a swap, chat to agree on the details and, when you have finished, mark the swap as completed.</p>
+<p>This version is a <strong>showcase built for a college project</strong>. It runs on Android phones only. The students, posts, requests and chats you see are sample data stored inside the app. There is no server, no account and no internet connection, so everything happens on your phone.</p>
+
+<h2>How a swap works</h2>
+<p>A swap has four steps. The picture shows where each one happens in the app.</p>
+<div class="keep">
+<figure class="fig">
+<svg class="diagram" viewBox="0 0 720 112" role="img" aria-label="The four steps of a swap: find a skill on Home or Explore, request a swap with the Request Swap button, accept and chat in Swaps, and mark the swap as completed in the chat menu.">
+<defs><marker id="arrow-journey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5F5B73"/></marker></defs>
+<rect x="18" y="16" width="144" height="80" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="90" y="50" text-anchor="middle" font-size="13" font-weight="600">Find a skill</text>
+<text x="90" y="72" text-anchor="middle" font-size="13">Home or Explore</text>
+<rect x="198" y="16" width="144" height="80" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="270" y="50" text-anchor="middle" font-size="13" font-weight="600">Request a swap</text>
+<text x="270" y="72" text-anchor="middle" font-size="13">tap Request Swap</text>
+<rect x="378" y="16" width="144" height="80" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="450" y="50" text-anchor="middle" font-size="13" font-weight="600">Accept and chat</text>
+<text x="450" y="72" text-anchor="middle" font-size="13">in Swaps</text>
+<rect x="558" y="16" width="144" height="80" rx="10" fill="#5B5BD6" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="630" y="50" text-anchor="middle" font-size="13" font-weight="600" fill="#FFFFFF">Mark completed</text>
+<text x="630" y="72" text-anchor="middle" font-size="13" fill="#FFFFFF">in the chat menu</text>
+<path d="M 164 56 L 196 56" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-journey)"/>
+<path d="M 344 56 L 376 56" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-journey)"/>
+<path d="M 524 56 L 556 56" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-journey)"/>
+</svg>
+<figcaption>The four steps of a swap</figcaption>
+</figure>
+</div>
+<ol class="steps">
+<li><strong>Find a skill.</strong> Browse the feed on <span class="ui">Home</span> or search for people on <span class="ui">Explore</span>. Look for someone who teaches what you want to learn and who wants to learn something you can teach.</li>
+<li><strong>Request a swap.</strong> Tap <span class="ui">Request Swap</span> on the person's card. Your request is listed under <span class="ui">Swaps</span>.</li>
+<li><strong>Accept and chat.</strong> When you accept a request, the person moves into your <span class="ui">Messages</span> list and you can chat to agree on a time and a place.</li>
+<li><strong>Mark it completed.</strong> After the lesson, open the menu in the chat and choose <span class="ui">Mark swap as completed</span>. The <span class="ui">Swaps Completed</span> counter on your profile goes up by one.</li>
+</ol>
+<div class="keep">
+<div class="callout note"><strong>How the demo differs from real life.</strong> The sample students never reply to the requests you send, so a request you send stays under <span class="ui">Sent</span> until you cancel it. To try the last two steps anyway, accept one of the four requests already waiting under <span class="ui">Swaps</span> &gt; <span class="ui">Requests</span> &gt; <span class="ui">Received</span>, or open one of the three conversations already listed under <span class="ui">Messages</span>.</div>
+</div>
+
+<h2>What you need</h2>
+<div class="keep">
+<table class="spec compact">
+<caption>What you need to use SkillSwap</caption>
+<thead><tr><th>Requirement</th><th>Details</th></tr></thead>
+<tbody>
+<tr><td>Phone</td><td>An Android phone running Android 7.0 or newer.</td></tr>
+<tr><td>Free space</td><td>About 100 MB. The installer file alone is about 50 MB.</td></tr>
+<tr><td>Internet</td><td>Not needed. The app cannot connect to the internet at all.</td></tr>
+<tr><td>Account</td><td>None. There is no sign-up and no login.</td></tr>
+<tr><td>Permissions</td><td>None. The app does not ask for your location, contacts, camera, storage or network access.</td></tr>
+<tr><td>Language</td><td>English.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Good to know before you start</h2>
+<div class="keep">
+<div class="callout warn"><strong>Everything resets when the app closes.</strong> SkillSwap keeps your posts, likes, bookmarks, requests, chats, the <span class="ui">Swaps Completed</span> counter and the dark mode setting in the phone's memory only. Nothing is written to storage. When you close the app completely (for example by swiping it away in the list of recent apps) or Android removes it from memory, the next start brings back the original sample data. If you want to show the app to somebody, do the whole demonstration in one session.</div>
+</div>
+<ul>
+<li>The 18 students, their posts, the requests and the conversations are sample data. They are not real users.</li>
+<li>Distances such as 0.6 km away are fixed numbers in the sample data. The app never reads your location.</li>
+<li>Times such as 12 min ago are fixed text. They do not move forward while you use the app.</li>
+</ul>
+</section>
+
+<section class="chapter" id="m-install">
+<h1>Installing the app</h1>
+<p class="lead">SkillSwap is installed from a single file, <code>SkillSwap.apk</code>, instead of from an app store. Route A needs only your phone; Route B is for developers who work from a computer.</p>
+<p>An APK is the installer file of an Android app. The SkillSwap file is about 50 MB because it contains the app for three processor types, so the same file fits most phones. Android's own buttons and messages are shown in <em>italics</em> below; their wording differs between phone brands and Android versions.</p>
+
+<h2>Route A: install the file on your phone</h2>
+<ol class="steps">
+<li><strong>Copy the file to your phone.</strong> Use a USB cable (copy <code>SkillSwap.apk</code> into the phone's <em>Download</em> folder), a cloud drive (upload the file on a computer, then download it on the phone) or a messaging app or e-mail (send it to yourself). Some mail and messaging services refuse APK files; if yours does, use another way.</li>
+<li><strong>Open the file.</strong> On the phone, open a file manager (often called <em>Files</em> or <em>My Files</em>), go to the folder that holds the file and tap <code>SkillSwap.apk</code>. If you downloaded the file with a browser or a messaging app, you can tap the finished download there instead.</li>
+<li><strong>Allow the installation if Android asks.</strong> The first time, Android says that this source may not install unknown apps. Tap <em>Settings</em>, switch on the permission for the app you opened the file with, then press Back. If the install screen does not come back, tap the file again. The table below shows the usual wording.</li>
+<li><strong>Tap Install.</strong> SkillSwap asks for no permissions, so there is nothing to review.</li>
+<li><strong>Deal with a Play Protect notice, if one appears.</strong> Read the note below the table. If you trust where the file came from, choose to install anyway.</li>
+<li><strong>Open the app.</strong> When Android says that the app is installed, tap <em>Open</em>. You can also tap <em>Done</em> and look for the SkillSwap icon in your app list.</li>
+</ol>
+
+<h2>What Android may ask you</h2>
+<p>Android shows a few standard screens during an installation from a file. No screenshots are included here because they look different on every phone brand.</p>
+<table class="spec compact">
+<caption>Messages you may see while installing</caption>
+<thead><tr><th>What you see</th><th>What it means</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>A message that your phone is not allowed to install unknown apps from this source, or a screen called <em>Install unknown apps</em></td><td>Android blocks installers that you have not approved yet.</td><td>Tap <em>Settings</em> and switch on <em>Allow from this source</em> for the app you opened the file with (for example <em>Files</em>, <em>Chrome</em> or <em>WhatsApp</em>), then go back. On Android 7 there is one switch for all apps, <em>Unknown sources</em>, under <em>Settings &gt; Security</em>. You may switch it off again after the installation.</td></tr>
+<tr><td><em>Do you want to install this application?</em></td><td>The normal confirmation.</td><td>Tap <em>Install</em>.</td></tr>
+<tr><td>A Google Play Protect notice, for example that the app is not from the Play Store, or an offer to scan the app</td><td>Play Protect does not know this app. See the note below.</td><td>Choose to scan the app, or to install it anyway if you trust the source of the file.</td></tr>
+<tr><td><em>App installed</em></td><td>The installation worked.</td><td>Tap <em>Open</em>.</td></tr>
+<tr><td><em>App not installed</em></td><td>The file is damaged, the phone is short of space, the phone runs a version older than Android 7.0, or an older copy signed with a different key is in the way.</td><td>See the troubleshooting table in <a href="#m-help">Tips, questions and troubleshooting</a>.</td></tr>
+</tbody>
+</table>
+<div class="keep">
+<div class="callout note"><strong>Why Android may call the app unfamiliar.</strong> SkillSwap is a college project and is not published on Google Play. Its installer file is signed with the standard Android debug key, which is meant for testing, instead of a release key. Google Play Protect therefore cannot recognise the app and may warn that it is not from the Play Store or offer to scan it. That is normal for any app installed from a file. For reference, SkillSwap asks for no permissions and is not allowed to use the internet. As with every APK file, install it only if it came from someone you trust, such as the project team.</div>
+</div>
+
+<h2>Route B: install from a computer with adb</h2>
+<p>This route is for developers and for anyone who already uses the Android command-line tools. The tool <code>adb</code> is part of Google's free Android SDK Platform-Tools.</p>
+<ol class="steps">
+<li><strong>Turn on USB debugging.</strong> On the phone, open <em>Settings &gt; About phone</em> and tap <em>Build number</em> seven times to unlock developer options. Then open <em>Developer options</em> (usually under <em>Settings &gt; System</em>) and switch on <em>USB debugging</em>.</li>
+<li><strong>Connect the phone.</strong> Plug the phone into the computer with a USB cable and accept the <em>Allow USB debugging?</em> prompt on the phone.</li>
+<li><strong>Run the commands.</strong> On the computer, open a terminal in the folder that holds <code>SkillSwap.apk</code> and run the two commands below. The first lists connected phones; yours must appear with the word <code>device</code> next to it (<code>unauthorized</code> means the prompt on the phone has not been accepted yet). The second installs the app and prints <code>Success</code> when it is done.</li>
+</ol>
+<div class="keep">
+<pre class="code">adb devices
+adb install -r SkillSwap.apk</pre>
+</div>
+<p>The option <code>-r</code> replaces an existing copy, so the same command also updates the app. Open SkillSwap from the app list afterwards. Some phone brands add an extra switch to developer options (for example <em>Install via USB</em>); if the installation is refused, look for it.</p>
+
+<h2>Starting SkillSwap for the first time</h2>
+<p>Tap the SkillSwap icon in your app list. The icon is an indigo-to-violet gradient with two white arrows pointing in opposite directions; its outline depends on your phone, and a picture is in the <a href="#m-ref">Quick reference</a>. The app shows a spinning circle for a moment while it loads its data and then opens on <span class="ui">Home</span>.</p>
+<ul>
+<li>There is no sign-in and no permission prompt.</li>
+<li>The app always starts in the light appearance, even when your phone is set to dark mode. You can change this in <span class="ui">Profile</span>; see <a href="#m-profile">Your profile and settings</a>.</li>
+</ul>
+
+<h2>Updating the app</h2>
+<p>Install the new <code>SkillSwap.apk</code> over the old one, using Route A or the <code>adb install -r</code> command from Route B. Android treats it as an update and replaces the old version. Because SkillSwap stores nothing on the phone, there is nothing to back up and nothing that can be lost.</p>
+<div class="keep">
+<div class="callout tip"><strong>If the update is refused.</strong> A message such as <em>App not installed</em> can appear when the installed copy was signed with a different key, for example because it was built on another computer. Uninstall the old copy (see below) and install the new file again.</div>
+</div>
+
+<h2>Uninstalling the app</h2>
+<p>Press and hold the SkillSwap icon, choose <em>App info</em> and then <em>Uninstall</em>. You can also open <em>Settings &gt; Apps &gt; SkillSwap</em> and tap <em>Uninstall</em>. SkillSwap keeps no data of yours, so nothing needs to be exported or cleaned up. The installer file stays in the folder where you saved it; delete it by hand if you no longer need it.</p>
+</section>
+
+<section class="chapter" id="m-nav">
+<h1>Finding your way around</h1>
+<p class="lead">SkillSwap has five main screens, reached with the bar at the bottom of the screen. This chapter explains the bar, the red badge, the Back button and the light and dark appearance.</p>
+
+<h2>The bottom bar</h2>
+<p>The bar shows five tabs, and the tab you are on is highlighted. Tap another tab to switch to it. The app remembers where you were in each tab, for example the text in the Explore search box or the position in the Home feed, until you close the app.</p>
+<div class="keep">
+<table class="spec compact">
+<caption>The five tabs of the bottom bar</caption>
+<thead><tr><th>Tab</th><th>Use it to</th><th>Read more</th></tr></thead>
+<tbody>
+<tr><td><span class="ui">Home</span></td><td>Browse the feed of skill posts, filter it by category, like and save posts, and tap <span class="ui">Request Swap</span>.</td><td><a href="#m-home">Home: browse and request swaps</a></td></tr>
+<tr><td><span class="ui">Explore</span></td><td>Search the 18 sample students by skill, area or name, nearest first.</td><td><a href="#m-explore">Explore: find people nearby</a></td></tr>
+<tr><td><span class="ui">Post</span></td><td>Publish your own skill and say what you want to learn.</td><td><a href="#m-post">Post a skill</a></td></tr>
+<tr><td><span class="ui">Swaps</span></td><td>Answer the requests you received, follow the ones you sent, and chat.</td><td><a href="#m-swaps">Swaps and chat</a></td></tr>
+<tr><td><span class="ui">Profile</span></td><td>See your counters and skills, and switch between the light and dark appearance.</td><td><a href="#m-profile">Your profile and settings</a></td></tr>
+</tbody>
+</table>
+</div>
+<div class="keep">
+<figure class="shot"><img src="screenshots/01_home.png" alt="The Home tab with the All chip selected, two skill cards and the bottom bar with a red 4 on the Swaps tab"><figcaption>Home with the bottom bar; the red number on Swaps counts the requests waiting for you</figcaption></figure>
+</div>
+
+<h2>The red badge on Swaps</h2>
+<p>The red number on the <span class="ui">Swaps</span> tab counts the requests that other students have sent you and that you have not yet accepted or declined. At the start it shows 4. It goes down each time you accept or decline a request and disappears when none are left. Requests that you sent yourself are not counted. The same number appears in brackets on the <span class="ui">Requests</span> tab inside Swaps.</p>
+
+<h2>The Back button</h2>
+<p>The Android Back button (or the Back gesture) works in two stages:</p>
+<ul>
+<li>On any tab other than <span class="ui">Home</span>, Back takes you to <span class="ui">Home</span>.</li>
+<li>On <span class="ui">Home</span>, Back leaves the app.</li>
+</ul>
+<p>Inside a chat, Back (or the arrow at the top left) returns you to the Swaps tab. When the list of saved posts is open, Back closes it. Leaving the app can close it completely, which brings back the sample data; see <a href="#m-welcome">Welcome to SkillSwap</a>.</p>
+
+<h2>Typing and the bottom bar</h2>
+<p>While the on-screen keyboard is open, the bottom bar hides so that forms and lists get the whole height. It comes back when the keyboard closes. On Explore and Post you can also drag the list or the form to close the keyboard.</p>
+
+<h2>Light and dark appearance</h2>
+<p>SkillSwap always starts in the light appearance, whatever your phone's own setting is. To change it, open <span class="ui">Profile</span> and use the <span class="ui">Dark mode</span> switch. The change applies at once to every screen. The choice is not remembered: after the app has been closed completely it starts in the light appearance again. See <a href="#m-profile">Your profile and settings</a>.</p>
+<div class="keep">
+<div class="callout tip"><strong>Names for icons.</strong> If you are not sure what an icon does, press and hold it. The main icon buttons (the heart, the bookmark, the saved-posts icon, the clear button in the search box and the send button in a chat) show a short name.</div>
+</div>
+</section>
+
+<section class="chapter" id="m-home">
+<h1>Home: browse and request swaps</h1>
+<p class="lead">Home is the first screen you see. It is a feed of skill cards, and each card is one student offering a skill and saying what they would like to learn in return.</p>
+
+<h2>What you see on Home</h2>
+<ul>
+<li><strong>The header.</strong> The SkillSwap logo and name, with a line such as <span class="ui">Near Koramangala</span> underneath. That area comes from your sample profile; it is not your real position. At the right is the bookmarks icon, which opens your saved posts.</li>
+<li><strong>The category chips.</strong> A row of filters: <span class="ui">All</span>, <span class="ui">Tech</span>, <span class="ui">Design</span>, <span class="ui">Music</span> and <span class="ui">Languages</span>. The row scrolls sideways, so on a narrow screen swipe it to reach the last chip.</li>
+<li><strong>The feed.</strong> The skill cards, with the newest at the top. It starts with 12 sample posts, and the posts you publish are added above them.</li>
+</ul>
+<div class="keep">
+<div class="shots">
+<figure class="shot"><img src="screenshots/01_home.png" alt="The Home tab with the All chip selected, showing the cards of Priya Nair and Rohan Kapoor"><figcaption>Home with the All chip selected</figcaption></figure>
+<figure class="shot"><img src="screenshots/02_home_filter_music.png" alt="The Home tab with the Music chip selected, showing the cards Acoustic Guitar and Keyboard / Piano Basics"><figcaption>Home filtered by the Music chip</figcaption></figure>
+</div>
+</div>
+
+<h2>Reading a skill card</h2>
+<table class="spec compact">
+<caption>The parts of a skill card on Home</caption>
+<thead><tr><th>Part of the card</th><th>What it tells you</th></tr></thead>
+<tbody>
+<tr><td>Coloured circle</td><td>The author's initials, for example PN for Priya Nair.</td></tr>
+<tr><td>Name, area and distance</td><td>The author's name and, under it, the area and the distance, such as Koramangala &bull; 0.6 km away.</td></tr>
+<tr><td>Time at the top right</td><td>When the post was made, for example 12 min ago. It is fixed text and does not count forward.</td></tr>
+<tr><td>Category tag</td><td>The topic of the skill: Tech, Design, Music or Languages.</td></tr>
+<tr><td>Skill title</td><td>The skill the author can teach, in bold letters.</td></tr>
+<tr><td>Description</td><td>A short text about the lesson.</td></tr>
+<tr><td><span class="ui">Wants to learn</span> banner</td><td>What the author would like to learn in return.</td></tr>
+<tr><td>Heart and number</td><td>The like button and the number of likes.</td></tr>
+<tr><td>Bookmark icon</td><td>Saves the post to your list of saved posts.</td></tr>
+<tr><td><span class="ui">Request Swap</span> button</td><td>Asks the author for a swap. It becomes <span class="ui">Requested</span> after you ask, and your own posts show <span class="ui">Your post</span> instead.</td></tr>
+</tbody>
+</table>
+
+<h2>Filtering by category</h2>
+<p>Tap a chip to see only the posts of that category. The chosen chip is highlighted. Tap <span class="ui">All</span> to see every post again. When you change the filter, the feed scrolls back to the top. Publishing a post of your own sets the filter back to <span class="ui">All</span>, so that your new card is visible.</p>
+
+<h2>Asking for a swap</h2>
+<ol class="steps">
+<li>Find a card whose skill you would like to learn. The <span class="ui">Wants to learn</span> banner shows what the author wants in return, so check whether you can teach it.</li>
+<li>Tap <span class="ui">Request Swap</span>.</li>
+<li>A short message appears at the bottom of the screen, for example <span class="ui">Swap request sent to Priya!</span> (it uses the author's first name). The button turns grey and reads <span class="ui">Requested</span>.</li>
+<li>To look at your request, tap <span class="ui">VIEW</span> in the message. It opens the <span class="ui">Swaps</span> tab on <span class="ui">Requests</span>, scrolled down to the <span class="ui">Sent</span> section.</li>
+</ol>
+<p>The message disappears by itself after about four seconds. If you miss it, open <span class="ui">Swaps</span> yourself: the request is in the <span class="ui">Sent</span> section.</p>
+<p>The app prepares the request for you. In return it offers one of your own skills: one that the author wants to learn, if you teach it (Priya wants to learn Flutter, which you teach), otherwise the first skill in your <span class="ui">Skills I Teach</span> list. The request asks for the skill shown on the card.</p>
+<p><span class="ui">Requested</span> belongs to the person, not to one card. If a student has two posts, both show <span class="ui">Requested</span> after you ask, and so does that student's card on <span class="ui">Explore</span>. If you cancel the request in Swaps, the buttons return to <span class="ui">Request Swap</span>.</p>
+
+<h3>When the app does not send a new request</h3>
+<p>Sometimes the button does not create a request, and a different message explains why. The name in each message is the student's first name.</p>
+<div class="keep">
+<table class="spec compact">
+<caption>Messages shown instead of a new request</caption>
+<thead><tr><th>Message</th><th>Why you see it</th><th>Button on the message</th></tr></thead>
+<tbody>
+<tr><td><span class="ui">Kavya already sent you a request.</span></td><td>The student has already asked you. Nothing new is sent.</td><td><span class="ui">REVIEW</span> opens the <span class="ui">Requests</span> tab, where you can accept or decline.</td></tr>
+<tr><td><span class="ui">You are already swapping with Meghana.</span></td><td>The student is in your <span class="ui">Messages</span> list and that swap is not yet marked as completed.</td><td><span class="ui">CHAT</span> opens the <span class="ui">Messages</span> tab.</td></tr>
+<tr><td><span class="ui">You already asked Priya for a swap.</span></td><td>You have a request to this student already. You will rarely see this message, because the button is switched off once you have asked.</td><td>None.</td></tr>
+</tbody>
+</table>
+</div>
+<div class="keep">
+<div class="callout note"><strong>Where you will meet these messages.</strong> With the sample data, none of the students who have already written to you or are already in your Messages list has a post on Home. You will therefore see the first two messages on <span class="ui">Explore</span>; see <a href="#m-explore">Explore: find people nearby</a>.</div>
+</div>
+
+<h2>Liking and saving posts</h2>
+<h3>Like</h3>
+<p>Tap the heart to like a post. The heart turns red and the number next to it goes up by one. Tap it again to take your like back. Likes are only a counter on your phone.</p>
+<h3>Bookmark</h3>
+<p>Tap the bookmark icon to save a post. The icon fills with colour and a message, <span class="ui">Saved to bookmarks</span>, appears for a second. Tap the icon again to remove the bookmark; the message then says <span class="ui">Removed from bookmarks</span>.</p>
+<h3>The Saved posts list</h3>
+<p>The bookmarks icon in the Home header shows a small number once you have saved posts. Tap it to open a list of them. Each row shows the author's circle, the skill, and the author's name and area. When nothing is saved, the list says <span class="ui">Nothing saved yet. Tap the bookmark icon on a post.</span></p>
+<p>The list is for reference only: tapping a row does nothing, and it has no remove button. To remove a bookmark, close the list (swipe it down or tap the dimmed area above it), find the card in the feed and tap its filled bookmark icon again. If you have filtered the feed, choose the post's category chip or <span class="ui">All</span> to see the card. The number of saved posts is also shown on the <span class="ui">Saved</span> card of your profile.</p>
+<div class="keep">
+<div class="shots">
+<figure class="shot"><img src="screenshots/03_request_sent.png" alt="The Home tab after tapping Request Swap on the first card: the button reads Requested and a message says Swap request sent to Priya! with a VIEW button"><figcaption>After tapping Request Swap on the first card</figcaption></figure>
+<figure class="shot"><img src="screenshots/04_saved_sheet.png" alt="The Saved posts list opened over the Home tab, listing three saved posts"><figcaption>The Saved posts list</figcaption></figure>
+</div>
+</div>
+
+<h2>Your own posts</h2>
+<p>Posts you publish yourself (see <a href="#m-post">Post a skill</a>) appear at the top of the feed. They show your name, the time <span class="ui">Just now</span> and the words <span class="ui">Your post</span> in place of a distance. A grey <span class="ui">Your post</span> tag replaces the <span class="ui">Request Swap</span> button, because you cannot ask yourself for a swap. You can like and bookmark your own posts like any other.</p>
+</section>
+
+<section class="chapter" id="m-explore">
+<h1>Explore: find people nearby</h1>
+<p class="lead">Explore lists all 18 sample students, nearest first, and lets you search them by skill, area or name.</p>
+
+<h2>Searching</h2>
+<p>Tap the search box, which says <span class="ui">Search skill or area (e.g. Guitar, HSR)</span>, and start typing. The list narrows with every letter, so you do not need to press the search key on the keyboard.</p>
+<ul>
+<li>Capital letters do not matter, and spaces at the start or the end of what you type are ignored.</li>
+<li>For every student the search looks at four things: the name, the area, the skills listed under <span class="ui">Teaches</span> and the skills listed under <span class="ui">Wants to learn</span>. What you type may match any part of a word. The short bio texts are not searched.</li>
+</ul>
+<div class="keep">
+<table class="spec compact">
+<caption>Examples of searches</caption>
+<thead><tr><th>You type</th><th>You get</th></tr></thead>
+<tbody>
+<tr><td><code>guitar</code></td><td>5 students: Rohan Kapoor and Nikhil Bhat teach a guitar skill; Karthik Reddy, Meera Joshi and Tara Mathew want to learn one.</td></tr>
+<tr><td><code>HSR</code></td><td>4 students whose area is HSR Layout: Rohan Kapoor, Meera Joshi, Nikhil Bhat and Tara Mathew.</td></tr>
+<tr><td><code>Kavya</code></td><td>1 student, Kavya Shetty. You can search by name as well.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>The results</h2>
+<ul>
+<li><strong>Count line.</strong> Above the list a line such as <span class="ui">18 peers &bull; sorted by distance</span> tells you how many students match. With a single match it says <span class="ui">1 peer</span>.</li>
+<li><strong>Order.</strong> The nearest student is always first. The distances are fixed numbers in the sample data, from 0.6 km to 9.8 km; the app does not use your location.</li>
+<li><strong>Clearing the search.</strong> When the box contains text, an X button appears at its right end. Tap it to empty the box and show all 18 students again.</li>
+<li><strong>No match.</strong> If nobody matches, the list is replaced by a crossed-out magnifying glass and the message <span class="ui">No peers match "..."</span>, with your text between the quotation marks. Check the spelling or clear the search.</li>
+</ul>
+<p>Your own posts are not part of Explore. It lists only the 18 other students.</p>
+<div class="keep">
+<div class="shots">
+<figure class="shot"><img src="screenshots/05_explore.png" alt="The Explore tab with an empty search box, listing 18 peers from the nearest, Priya Nair, downwards"><figcaption>Explore with an empty search box: all 18 students, nearest first</figcaption></figure>
+<figure class="shot"><img src="screenshots/06_explore_search.png" alt="The Explore tab with guitar typed in the search box and 5 peers listed, starting with Rohan Kapoor"><figcaption>Searching for guitar</figcaption></figure>
+</div>
+</div>
+
+<h2>What a person card shows</h2>
+<div class="keep">
+<table class="spec compact">
+<caption>The parts of a person card on Explore</caption>
+<thead><tr><th>Part of the card</th><th>What it tells you</th></tr></thead>
+<tbody>
+<tr><td>Coloured circle and name</td><td>The student's initials and full name.</td></tr>
+<tr><td>Area and distance</td><td>For example HSR Layout &bull; 1.2 km away.</td></tr>
+<tr><td>Star and number</td><td>The student's rating, for example 4.7.</td></tr>
+<tr><td>Short text</td><td>A one- or two-sentence bio.</td></tr>
+<tr><td><span class="ui">Teaches</span></td><td>The skills the student can teach, shown as small tags.</td></tr>
+<tr><td><span class="ui">Wants to learn</span></td><td>The skills the student would like to learn, shown as tags in a second colour.</td></tr>
+<tr><td><span class="ui">Request Swap</span> button</td><td>Asks the student for a swap. It reads <span class="ui">Requested</span> once you have asked.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Asking for a swap from a card</h2>
+<p>Tap <span class="ui">Request Swap</span> on a card. It works as on Home (see <a href="#m-home">Home: browse and request swaps</a>): the same messages appear, <span class="ui">VIEW</span> takes you to your request, and the app offers one of your skills in return. The only difference is the skill you ask for. On Home it is the skill on the card; on Explore it is the first skill in the student's <span class="ui">Teaches</span> list.</p>
+<p>The button turns grey and reads <span class="ui">Requested</span>. The same student's cards on Home show <span class="ui">Requested</span> too, and cancelling the request in Swaps switches all of these buttons back.</p>
+
+<h3>Students you are already connected to</h3>
+<p>Some students already have a connection to you. Tapping <span class="ui">Request Swap</span> on their cards sends nothing and shows a message instead (see the table of messages in <a href="#m-home">Home: browse and request swaps</a>).</p>
+<div class="keep">
+<table class="spec compact">
+<caption>Students who are already connected to you in the sample data</caption>
+<thead><tr><th>Connection</th><th>Students</th></tr></thead>
+<tbody>
+<tr><td>They already sent you a request (message with <span class="ui">REVIEW</span>)</td><td>Kavya Shetty, Nikhil Bhat, Isha Banerjee, Rahul Verma</td></tr>
+<tr><td>They are already in your <span class="ui">Messages</span> list (message with <span class="ui">CHAT</span>)</td><td>Meghana Pai, Sanjay Nambiar, Tara Mathew</td></tr>
+</tbody>
+</table>
+</div>
+<p>Once you decline a request, or once the swap with a student in your Messages list is marked as completed, tapping <span class="ui">Request Swap</span> on that student's card sends a new request.</p>
+</section>
+
+<section class="chapter" id="m-post">
+<h1>Post a skill</h1>
+<p class="lead">The Post tab lets you tell your neighbourhood what you can teach and what you want to learn. Your post then appears at the top of the Home feed.</p>
+
+<h2>The form</h2>
+<p>The screen is titled <span class="ui">Post a skill</span>. It has five fields, of which the last one is optional, and one button.</p>
+<table class="spec compact">
+<caption>The fields of the Post form</caption>
+<thead><tr><th>Field</th><th>Required</th><th>What to enter</th></tr></thead>
+<tbody>
+<tr><td><span class="ui">Skill I can teach</span></td><td>Yes</td><td>The skill you offer. When you tap the field, it shows the example Flutter app development.</td></tr>
+<tr><td><span class="ui">Category</span></td><td>Yes</td><td>Tap the field and pick one entry from the list: Tech, Design, Music or Languages. Your post appears under that chip on Home.</td></tr>
+<tr><td><span class="ui">Skill I want to learn</span></td><td>Yes</td><td>The skill you would like in return. When you tap the field, it shows the example Acoustic guitar.</td></tr>
+<tr><td><span class="ui">Area / Location</span></td><td>Yes</td><td>Already filled in with the area from your profile, Koramangala. Change it if you wish.</td></tr>
+<tr><td><span class="ui">Short description (optional)</span></td><td>No</td><td>A few words about the lesson, up to 160 characters. A counter under the box shows how many characters you have used. If you leave it empty, the app writes a description for you.</td></tr>
+</tbody>
+</table>
+<p>The button at the bottom reads <span class="ui">Post to feed</span>.</p>
+<div class="keep">
+<div class="shots">
+<figure class="shot"><img src="screenshots/07_post_form.png" alt="The Post tab with an empty form: Skill I can teach, Category, Skill I want to learn, Area / Location filled in with Koramangala, and the optional description"><figcaption>The empty form</figcaption></figure>
+<figure class="shot"><img src="screenshots/08_post_errors.png" alt="The Post tab after tapping Post to feed on an empty form, with red messages under three fields"><figcaption>After Post to feed on an empty form</figcaption></figure>
+<figure class="shot"><img src="screenshots/09_post_published.png" alt="The Home tab after publishing a skill: the new card is at the top and a message says the skill is now live on your feed"><figcaption>Home after a successful post</figcaption></figure>
+</div>
+</div>
+
+<h2>Posting step by step</h2>
+<div class="keep">
+<ol class="steps">
+<li>Tap <span class="ui">Post</span> in the bottom bar.</li>
+<li>Fill in <span class="ui">Skill I can teach</span>, <span class="ui">Category</span> and <span class="ui">Skill I want to learn</span>, and check <span class="ui">Area / Location</span>.</li>
+<li>If you like, add a short description.</li>
+<li>Tap <span class="ui">Post to feed</span>.</li>
+</ol>
+</div>
+
+<h2>When something is missing</h2>
+<p>If you tap <span class="ui">Post to feed</span> while a required field is empty, nothing is posted. Red messages appear under every field that needs attention. A field that contains only spaces counts as empty.</p>
+<div class="keep">
+<table class="spec compact">
+<caption>The messages of the Post form</caption>
+<thead><tr><th>Message</th><th>Shown when</th></tr></thead>
+<tbody>
+<tr><td><span class="ui">Please enter a skill you can teach</span></td><td><span class="ui">Skill I can teach</span> is empty.</td></tr>
+<tr><td><span class="ui">Please pick a category</span></td><td>No category has been chosen.</td></tr>
+<tr><td><span class="ui">Please enter a skill you want to learn</span></td><td><span class="ui">Skill I want to learn</span> is empty.</td></tr>
+<tr><td><span class="ui">Please enter your area</span></td><td><span class="ui">Area / Location</span> is empty.</td></tr>
+</tbody>
+</table>
+</div>
+<p>The messages appear only after this first attempt. From then on, each message disappears as soon as you fix its field, by typing in a text field or by choosing a category. Fix every field and tap <span class="ui">Post to feed</span> again.</p>
+
+<h2>What happens when you post</h2>
+<ul>
+<li>The app takes you to <span class="ui">Home</span>, where your card is at the top of the feed. If the feed was filtered by a category, the filter returns to <span class="ui">All</span>.</li>
+<li>The card shows your name, the time <span class="ui">Just now</span> and <span class="ui">Your post</span> in place of a distance.</li>
+<li>A message at the bottom says that your skill is now live on your feed, with the skill in quotation marks.</li>
+<li>If you left the description empty, the card carries a sentence written by the app: <em>Happy to teach</em> your skill, then <em>Looking for someone who can help me with</em> the skill you want to learn.</li>
+<li>The form is cleared for your next post: the category choice is removed and the area returns to the one in your profile.</li>
+<li>Your profile is updated. The skill you teach is added to <span class="ui">Skills I Teach</span> and the skill you want to learn is added to <span class="ui">Skills I Want to Learn</span>, unless a skill with the same name (capital letters ignored) is already in the list.</li>
+</ul>
+<div class="keep">
+<div class="callout warn"><strong>You cannot edit or delete a post.</strong> The demo has no way to change or remove a post once it is published. Check your spelling first. Like every other change, your posts disappear when the app is closed completely.</div>
+</div>
+
+<h2>Tips for a good post</h2>
+<ul>
+<li><strong>Be specific.</strong> A skill name such as Conversational Spanish says more than Languages.</li>
+<li><strong>Use the description.</strong> Say what you will cover and what to bring. One of the sample posts reads: Chords, strumming patterns and your first three songs. Bring your own guitar if you have one!</li>
+<li><strong>Choose the best category.</strong> It decides which chip shows your post.</li>
+<li><strong>Ask for something others teach.</strong> Browse <a href="#m-explore">Explore: find people nearby</a> to see which skills appear under <span class="ui">Teaches</span>.</li>
+<li><strong>Keep the area short.</strong> Use a neighbourhood name, like the sample posts do (for example Koramangala or HSR Layout).</li>
+</ul>
+</section>
+
+<section class="chapter" id="m-swaps">
+<h1>Swaps and chat</h1>
+<p class="lead">The Swaps tab is where requests are answered and conversations happen. It has two parts, Requests and Messages, and every conversation opens on its own chat screen.</p>
+
+<h2>The Swaps tab</h2>
+<p>The screen is titled <span class="ui">Swaps &amp; Chat</span>. Two tabs sit under the title:</p>
+<ul>
+<li><span class="ui">Requests</span> shows the number of requests waiting for you in brackets, for example <span class="ui">Requests (4)</span>. When none is waiting, it reads just <span class="ui">Requests</span>.</li>
+<li><span class="ui">Messages</span> always shows the number of your conversations in brackets, for example <span class="ui">Messages (3)</span>.</li>
+</ul>
+<p>Tap a tab or swipe sideways to switch between them.</p>
+
+<h2>Requests</h2>
+<p>The picture shows what can happen to a request. The Requests tab has up to two sections, each with a heading that shows a number in brackets.</p>
+<div class="keep">
+<figure class="fig">
+<svg class="diagram" viewBox="0 0 720 190" role="img" aria-label="Life of a request. A received request can be accepted, which opens a chat in Messages, and the swap is then marked as completed. A sent request waits for a reply that never comes, until you cancel it and it is removed.">
+<defs><marker id="arrow-requests" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5F5B73"/></marker></defs>
+<text x="14" y="18" font-size="13" font-weight="600">Requests you receive</text>
+<rect x="14" y="28" width="150" height="44" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="89" y="55" text-anchor="middle" font-size="13">Received request</text>
+<rect x="290" y="28" width="150" height="44" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="365" y="55" text-anchor="middle" font-size="13">Chat in Messages</text>
+<rect x="566" y="28" width="140" height="44" rx="10" fill="#5B5BD6" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="636" y="55" text-anchor="middle" font-size="13" fill="#FFFFFF">Swap completed</text>
+<path d="M 166 50 L 288 50" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-requests)"/>
+<text x="227" y="42" text-anchor="middle" font-size="13">Accept</text>
+<path d="M 442 50 L 564 50" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-requests)"/>
+<text x="503" y="42" text-anchor="middle" font-size="13">Mark completed</text>
+<text x="14" y="112" font-size="13" font-weight="600">Requests you send</text>
+<rect x="14" y="122" width="150" height="44" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="89" y="149" text-anchor="middle" font-size="13">Sent request</text>
+<rect x="290" y="122" width="150" height="44" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="365" y="149" text-anchor="middle" font-size="13">Request removed</text>
+<path d="M 166 144 L 288 144" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-requests)"/>
+<text x="227" y="136" text-anchor="middle" font-size="13">Cancel request</text>
+<text x="14" y="184" font-size="13">Awaiting reply: the demo never answers.</text>
+</svg>
+<figcaption>What can happen to a request. Declining a received request removes it without starting a chat.</figcaption>
+</figure>
+</div>
+
+<h3>Received</h3>
+<p>The <span class="ui">Received</span> section holds the requests that other students sent you. At the start there are four, from Kavya Shetty, Nikhil Bhat, Isha Banerjee and Rahul Verma. Each card shows:</p>
+<ul>
+<li>the student's circle, name, area and distance, and the time of the request (for example 10 min ago, which is fixed text);</li>
+<li>a strip that reads <span class="ui">They teach</span> with one skill and <span class="ui">You teach</span> with another. The first is what the student offers you; the second is the skill of yours that the student wants to learn;</li>
+<li>the student's message, in quotation marks;</li>
+<li>the buttons <span class="ui">Decline</span> and <span class="ui">Accept</span>.</li>
+</ul>
+<p>No new received requests arrive while you use the app. When you have dealt with all four and have sent none yourself, the tab shows <span class="ui">No pending requests</span>.</p>
+
+<h3>Sent</h3>
+<p>The <span class="ui">Sent</span> section appears as soon as you have sent a request. Each card shows the student, a tag <span class="ui">Awaiting reply</span>, a strip with <span class="ui">You teach</span> (the skill you offer) and <span class="ui">You learn</span> (the skill you asked for), and a <span class="ui">Cancel request</span> button. Cancelling removes the card at once, without asking you to confirm, and the <span class="ui">Requested</span> buttons for that student change back to <span class="ui">Request Swap</span>.</p>
+<div class="keep">
+<div class="callout note"><strong>Sent requests are never answered.</strong> The sample students do not reply to requests, so an <span class="ui">Awaiting reply</span> card stays where it is until you cancel it. This is a known limit of the demo. To try a chat, accept one of the received requests instead.</div>
+</div>
+
+<h2>Accepting and declining</h2>
+<h3>Accept</h3>
+<ul>
+<li>The request leaves <span class="ui">Received</span> and the screen switches to the <span class="ui">Messages</span> tab, where the new conversation is at the top.</li>
+<li>The app writes the first message of the chat for you. It starts with <em>Swap accepted!</em>, names the two skills and asks when you are free to get started.</li>
+<li>A message at the bottom says <span class="ui">Swap accepted! Chat with Kavya is now open.</span> (with the student's first name). Its <span class="ui">OPEN</span> button takes you straight into the chat.</li>
+<li>The red number on <span class="ui">Swaps</span> goes down by one, and <span class="ui">Active Chats</span> on your profile goes up by one.</li>
+</ul>
+<h3>Decline</h3>
+<ul>
+<li>The request disappears at once, and a message such as <span class="ui">Declined Kavya's request</span> appears.</li>
+<li>No chat is created. There is no undo, and no new request takes its place.</li>
+<li>The red number on <span class="ui">Swaps</span> goes down by one.</li>
+</ul>
+<div class="keep">
+<div class="shots">
+<figure class="shot"><img src="screenshots/10_swaps_requests.png" alt="The Swaps tab on Requests, showing received requests with Decline and Accept buttons"><figcaption>Requests: received requests with Decline and Accept</figcaption></figure>
+<figure class="shot"><img src="screenshots/10b_swaps_sent.png" alt="The Requests tab scrolled down to the Sent section, with one sent request showing an Awaiting reply tag and a Cancel request button"><figcaption>The Sent section with Awaiting reply and Cancel request</figcaption></figure>
+<figure class="shot"><img src="screenshots/17_request_accepted.png" alt="The Swaps tab on Messages right after accepting a request: the new chat is listed and a message says the swap was accepted, with an OPEN button"><figcaption>Right after Accept: the new chat is listed and OPEN is offered</figcaption></figure>
+</div>
+</div>
+
+<h2>Messages</h2>
+<p>The Messages tab lists your conversations. Each row shows the student's circle and name, the beginning of the last message (with <span class="ui">You:</span> in front when you wrote it) and the time of that message. Tap a row to open the chat.</p>
+<ul>
+<li>The conversation you used last is at the top. Sending a message moves a conversation to the top, and a newly accepted one starts there.</li>
+<li>You start with three sample conversations, with Meghana Pai, Sanjay Nambiar and Tara Mathew. Every request you accept adds one more.</li>
+<li>The times of the sample messages are fixed text, such as 10:08 AM or Yesterday. New messages show your phone's clock time, for example 3:05 PM.</li>
+<li>Conversations are never removed, not even after a swap has been marked as completed.</li>
+</ul>
+
+<h2>The chat screen</h2>
+<p>The top bar of a chat shows a back arrow, the student's circle, name and distance, and a menu button with three dots at the right. Your messages are on the right in the app's main colour. The student's messages are on the left in grey. Every message has its time underneath.</p>
+<div class="keep">
+<div class="shots">
+<figure class="shot"><img src="screenshots/11_swaps_messages.png" alt="The Swaps tab on Messages, listing the conversations with the last message and its time"><figcaption>Messages: the list of conversations</figcaption></figure>
+<figure class="shot"><img src="screenshots/12_chat.png" alt="An open chat with a few messages, including one just sent by the user and the automatic reply"><figcaption>A chat with a message of yours and the automatic reply</figcaption></figure>
+</div>
+</div>
+
+<h3>Sending messages</h3>
+<div class="keep">
+<ol class="steps">
+<li>Tap the box at the bottom. It says <span class="ui">Message</span> followed by the student's first name and three dots.</li>
+<li>Type your text.</li>
+<li>Tap the send button, the paper-plane icon at the right.</li>
+</ol>
+</div>
+<p>A message that contains only spaces is not sent. The Enter key on the keyboard only starts a new line inside your message; to send it, tap the send button. The chat scrolls to the newest message when you open it and when the keyboard appears.</p>
+
+<h3>Automatic replies</h3>
+<p>The students are not real, so their answers are automatic. About one to two seconds after you send a message, the student replies with one of six ready-made sentences chosen at random, such as <em>Perfect, that works for me.</em> or <em>Let me check my timetable and confirm.</em> The reply has nothing to do with what you wrote. Every message you send gets one reply, and a student never writes by themselves: a reply always follows a message from you.</p>
+
+<h3>Marking a swap as completed</h3>
+<div class="keep">
+<ol class="steps">
+<li>Open the three-dot menu at the top right of the chat.</li>
+<li>Choose <span class="ui">Mark swap as completed</span>.</li>
+</ol>
+</div>
+<p>Then the following happens:</p>
+<ul>
+<li>A message at the bottom says <span class="ui">Swap completed! Your counter went up by one.</span></li>
+<li>The app adds a message of yours to the chat. It begins with <em>Swap marked as completed</em> and thanks the student for teaching you.</li>
+<li>The <span class="ui">Swaps Completed</span> number on your profile goes up by one.</li>
+<li>The menu entry now reads <span class="ui">Swap completed</span> and is greyed out.</li>
+</ul>
+<p>You cannot count the same swap twice. Once a swap is marked as completed, its menu entry can no longer be tapped, so the counter goes up only once per conversation. The conversation stays in the Messages list. The menu works in the same way in the three sample conversations.</p>
+</section>
+
+<section class="chapter" id="m-profile">
+<h1>Your profile and settings</h1>
+<p class="lead">The Profile tab shows who you are in the app, three counters, your skills and the switch for the dark appearance.</p>
+
+<h2>The profile card</h2>
+<p>The card at the top has an indigo-to-violet background. It shows your initials in a circle, your name, your college and area on one line, and a short bio. In this demo the profile belongs to a sample student, Aarav Mehta of Riverdale College of Engineering, whose area is Koramangala. You cannot sign in as somebody else, and you cannot edit the name, college, area or bio: the app has no edit screen. The card keeps its colours in the dark appearance as well.</p>
+
+<h2>The three counters</h2>
+<div class="keep">
+<table class="spec compact">
+<caption>The counters on the Profile tab</caption>
+<thead><tr><th>Counter</th><th>What it counts</th><th>At the start</th></tr></thead>
+<tbody>
+<tr><td><span class="ui">Swaps Completed</span></td><td>The swaps you have marked as completed. It goes up by one each time you choose <span class="ui">Mark swap as completed</span> in a chat.</td><td>7</td></tr>
+<tr><td><span class="ui">Active Chats</span></td><td>The number of conversations in your <span class="ui">Messages</span> list. It goes up by one when you accept a request. Conversations stay in the list after a swap is completed, so they are still counted.</td><td>3</td></tr>
+<tr><td><span class="ui">Saved</span></td><td>The number of posts you have bookmarked. It changes when you bookmark or unbookmark a post.</td><td>0</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Your skills</h2>
+<p>Two groups of tags show what you can teach and what you want to learn.</p>
+<ul>
+<li><span class="ui">Skills I Teach</span> starts with Flutter, Python Basics, Git &amp; GitHub and Chess.</li>
+<li><span class="ui">Skills I Want to Learn</span> starts with Guitar, UI Design in Figma, Spanish and Hindi.</li>
+</ul>
+<p>Publishing a post adds to both groups: the skill you teach joins <span class="ui">Skills I Teach</span>, and the skill you want to learn joins <span class="ui">Skills I Want to Learn</span>. A skill that is already in a group (capital letters ignored) is not added twice. The tags are not buttons. The app also uses <span class="ui">Skills I Teach</span> to choose which of your skills to offer in a swap request.</p>
+
+<h2>Dark mode</h2>
+<p>The <span class="ui">Dark mode</span> switch is at the bottom of the Profile tab; you may need to scroll down to see it. Its line of small text reads <span class="ui">Bright and clear</span> while the light appearance is on and <span class="ui">Easy on the eyes</span> while the dark appearance is on.</p>
+<ul>
+<li>Switching dark mode on changes every screen at once, chats included: backgrounds become dark and text becomes light. The profile card keeps its colours.</li>
+<li>The app always starts in the light appearance and ignores your phone's own dark mode setting.</li>
+<li>The choice is not remembered. After the app has been closed completely, it starts in the light appearance again.</li>
+</ul>
+<div class="keep">
+<div class="shots">
+<figure class="shot"><img src="screenshots/13_profile.png" alt="The Profile tab: the header card with name, college and bio, and the three counter cards Swaps Completed, Active Chats and Saved"><figcaption>The Profile tab</figcaption></figure>
+<figure class="shot"><img src="screenshots/14_profile_skills.png" alt="The Profile tab scrolled down: the Skills I Teach and Skills I Want to Learn tags and the Dark mode switch"><figcaption>Scrolled down: skills and the Dark mode switch</figcaption></figure>
+<figure class="shot"><img src="screenshots/15_home_dark.png" alt="The Home tab in the dark appearance"><figcaption>Home in the dark appearance</figcaption></figure>
+</div>
+</div>
+</section>
+
+<section class="chapter" id="m-help">
+<h1>Tips, questions and troubleshooting</h1>
+<p class="lead">Short tips for the demo, answers to common questions, and a table of things that can go wrong with what to do about them.</p>
+
+<h2>Tips</h2>
+<ul>
+<li><strong>Do the whole demonstration in one session.</strong> Nothing is saved when the app closes.</li>
+<li><strong>To try the chat, accept a received request</strong> under <span class="ui">Swaps</span> &gt; <span class="ui">Requests</span> &gt; <span class="ui">Received</span>, or open one of the three conversations under <span class="ui">Messages</span>. Requests you send yourself are not answered.</li>
+<li><strong>Tap VIEW quickly.</strong> The message after <span class="ui">Request Swap</span> fades after about four seconds. If you miss it, open <span class="ui">Swaps</span> and look in the <span class="ui">Sent</span> section.</li>
+<li><strong>Swipe the chip row on Home sideways</strong> to reach <span class="ui">Languages</span> on a narrow screen.</li>
+<li><strong>Search by name as well.</strong> Explore finds students by name, area and skill.</li>
+<li><strong>Press and hold an icon</strong> to see its name.</li>
+<li><strong>Check a post before you publish it.</strong> You cannot edit or delete it afterwards.</li>
+<li><strong>A grey Requested button</strong> means that you have already asked that student. To ask again, cancel the request under <span class="ui">Swaps</span> &gt; <span class="ui">Requests</span> &gt; <span class="ui">Sent</span>.</li>
+</ul>
+
+<h2>Frequently asked questions</h2>
+<h3>Do I need internet?</h3>
+<p>No. SkillSwap works completely offline. The app has no permission to use the internet, and even its font is stored inside the app, so it works in flight mode too.</p>
+
+<h3>Where is my data stored?</h3>
+<p>Only in the phone's memory while the app is running. Nothing is written to the phone's storage, nothing is sent anywhere and there is no account. The sample students, posts, requests and conversations are part of the app file and are loaded again every time the app starts.</p>
+
+<h3>Why does nobody answer my request?</h3>
+<p>Because the sample students are not real. In the demo, a request you send stays under <span class="ui">Sent</span> with the tag <span class="ui">Awaiting reply</span> until you cancel it, and nobody ever replies. Chats are different: the student answers every message you write with an automatic reply. To see what happens after a request is accepted, accept one of the requests you received.</p>
+
+<h3>Why did my posts disappear?</h3>
+<p>SkillSwap keeps everything in memory only. When the app is closed completely, or when Android removes it from memory, the next start brings back the original sample data. Your posts, likes, bookmarks, requests, chats, the <span class="ui">Swaps Completed</span> counter and the dark mode setting are gone then. The demo cannot save anything.</p>
+
+<h3>Why does the app say it is already swapping with someone?</h3>
+<p>Because that student is in your <span class="ui">Messages</span> list and the swap has not been marked as completed. That is the case for the three sample conversations (Meghana Pai, Sanjay Nambiar and Tara Mathew) and for every student whose request you have accepted. When you have finished with a conversation, open the chat and choose <span class="ui">Mark swap as completed</span> in its menu. After that you can send the student a new request.</p>
+<p>A related message, such as <span class="ui">Kavya already sent you a request.</span>, means that the student's request is waiting under <span class="ui">Swaps</span> &gt; <span class="ui">Requests</span> &gt; <span class="ui">Received</span>. Accept or decline it there.</p>
+
+<h3>Can I delete a post?</h3>
+<p>No. The demo has no way to edit or delete a post. You can like and unlike it, and bookmark and unbookmark it, but it stays in the feed until the app is closed completely and the data starts again.</p>
+
+<h3>Are the other students and the distances real?</h3>
+<p>No. The 18 students and their posts are sample data. The distances are fixed numbers in that data. The app never asks for your location and never reads it.</p>
+
+<h3>Can I change my name or my profile?</h3>
+<p>No. The profile is a sample profile and the app has no edit screen. Only the counters and your skill tags change as you use the app.</p>
+
+<h2>Troubleshooting</h2>
+<table class="spec">
+<caption>Problems, likely causes and what to do</caption>
+<thead><tr><th>Symptom</th><th>Likely cause</th><th>What to do</th></tr></thead>
+<tbody>
+<tr><td>The app will not install (<em>App not installed</em>)</td><td>The file was not copied completely, the phone runs a version older than Android 7.0, there is too little free space, or an older copy signed with a different key is installed.</td><td>Copy the file again and check that it is about 50 MB (devices count in different units, so anything from 49 to 52 MB is normal). Check the Android version under <em>Settings &gt; About phone</em>. Free up some space (about 100 MB). Uninstall an older SkillSwap and try again.</td></tr>
+<tr><td>The installation is blocked (your phone is not allowed to install unknown apps)</td><td>Android has not yet allowed the app you opened the file with to install apps.</td><td>Tap <em>Settings</em> in the message and switch on <em>Allow from this source</em>. On Android 7 switch on <em>Unknown sources</em> under <em>Settings &gt; Security</em>. If the switch is greyed out, the phone may be controlled by a school, an employer or parental controls; use another phone or ask whoever manages it.</td></tr>
+<tr><td>A Google Play Protect warning appears</td><td>The app is not published on Google Play and is signed with a developer test key, so Play Protect does not know it.</td><td>Read the note in <a href="#m-install">Installing the app</a>. Install only if you trust where the file came from, and choose to scan the app or to install it anyway.</td></tr>
+<tr><td>Text and buttons look too big or too small</td><td>SkillSwap follows the phone's font size and display size settings.</td><td>Change <em>Font size</em> and <em>Display size</em> in the phone's <em>Settings</em> (usually under <em>Display</em>; the names differ by brand).</td></tr>
+<tr><td>The keyboard covers part of the screen</td><td>The keyboard takes up a large share of a small screen.</td><td>The screen shrinks to fit and the bottom bar hides. On Post and Explore, drag the form or the list to close the keyboard, or use the Back gesture. In a chat, the conversation scrolls to the newest message when the keyboard appears.</td></tr>
+<tr><td>The app is light (or dark) when I expected the other</td><td>The app ignores the phone's own dark mode setting, starts in the light appearance and does not remember your choice.</td><td>Use the <span class="ui">Dark mode</span> switch on <span class="ui">Profile</span> each time the app starts.</td></tr>
+<tr><td>My posts, requests and chats are gone</td><td>The app was closed completely or removed from memory, so it started again with the sample data. Pressing Back on Home can close it completely.</td><td>Nothing can be restored. Start again, and keep the app open during a demonstration.</td></tr>
+<tr><td>The <span class="ui">Request Swap</span> button is grey and reads <span class="ui">Requested</span></td><td>You have already asked that student.</td><td>Cancel the request under <span class="ui">Swaps</span> &gt; <span class="ui">Requests</span> &gt; <span class="ui">Sent</span> to switch the button back.</td></tr>
+<tr><td>The <span class="ui">Received</span> list is empty</td><td>You have accepted or declined all four sample requests. No new ones arrive.</td><td>Close the app completely and open it again to get the four requests back.</td></tr>
+<tr><td>No answer appears in a chat</td><td>The reply takes about one to two seconds, and it only follows a message from you.</td><td>Send a message and wait a moment.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="chapter" id="m-ref">
+<h1>Quick reference</h1>
+<p class="lead">A cheat sheet for everyday use: what to tap for each task, what the short messages mean, and the whole swap journey in five lines.</p>
+
+<div class="keep">
+<figure class="shot"><img src="screenshots/16_app_icon.png" alt="The SkillSwap launcher icon: a gradient from indigo to violet with two white arrows pointing in opposite directions"><figcaption>The SkillSwap launcher icon; its outline depends on your phone</figcaption></figure>
+</div>
+
+<h2>What to tap for each task</h2>
+<table class="spec compact">
+<caption>Tasks, places and actions</caption>
+<thead><tr><th>What you want to do</th><th>Where</th><th>How</th></tr></thead>
+<tbody>
+<tr><td>Show one topic only</td><td>Home</td><td>Tap a chip: <span class="ui">All</span>, <span class="ui">Tech</span>, <span class="ui">Design</span>, <span class="ui">Music</span> or <span class="ui">Languages</span>. Swipe the row sideways to see all chips.</td></tr>
+<tr><td>Like or unlike a post</td><td>Home</td><td>Tap the heart on the card.</td></tr>
+<tr><td>Save or unsave a post</td><td>Home</td><td>Tap the bookmark icon on the card; tap it again to remove the bookmark. The bookmarks icon in the header opens the saved list.</td></tr>
+<tr><td>Ask for a swap</td><td>Home or Explore</td><td>Tap <span class="ui">Request Swap</span> on the card.</td></tr>
+<tr><td>Find students</td><td>Explore</td><td>Type a skill, an area or a name in the search box. Tap the X to clear it.</td></tr>
+<tr><td>Publish a skill</td><td>Post</td><td>Fill in the form and tap <span class="ui">Post to feed</span>.</td></tr>
+<tr><td>Answer a request you received</td><td>Swaps &gt; Requests</td><td>In the <span class="ui">Received</span> section, tap <span class="ui">Accept</span> or <span class="ui">Decline</span>.</td></tr>
+<tr><td>See or cancel a request you sent</td><td>Swaps &gt; Requests</td><td>In the <span class="ui">Sent</span> section, tap <span class="ui">Cancel request</span>. <span class="ui">VIEW</span> on the message goes straight there.</td></tr>
+<tr><td>Open a chat</td><td>Swaps &gt; Messages</td><td>Tap a conversation. After <span class="ui">Accept</span>, tap <span class="ui">OPEN</span> on the message.</td></tr>
+<tr><td>Send a message</td><td>Inside a chat</td><td>Type in the box at the bottom and tap the send button.</td></tr>
+<tr><td>Count a swap as completed</td><td>Inside a chat</td><td>Open the three-dot menu and choose <span class="ui">Mark swap as completed</span>.</td></tr>
+<tr><td>Switch dark mode on or off</td><td>Profile</td><td>Use the <span class="ui">Dark mode</span> switch.</td></tr>
+<tr><td>Return to Home</td><td>Any tab</td><td>Press the Back button.</td></tr>
+</tbody>
+</table>
+
+<h2>Messages you may see</h2>
+<p>Short messages slide up from the bottom of the screen after some actions. Most stay for about four seconds, and the two bookmark messages for one second. In the messages, a student is named by first name only.</p>
+<table class="spec compact">
+<caption>The short messages of the app and what they mean</caption>
+<thead><tr><th>Message (and button)</th><th>Appears when</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td><span class="ui">Swap request sent to Priya!</span> (<span class="ui">VIEW</span>)</td><td>You tap <span class="ui">Request Swap</span></td><td>The request was created and waits under <span class="ui">Sent</span>. <span class="ui">VIEW</span> opens it.</td></tr>
+<tr><td><span class="ui">Kavya already sent you a request.</span> (<span class="ui">REVIEW</span>)</td><td>You tap <span class="ui">Request Swap</span> for a student who has asked you</td><td>Nothing was sent. <span class="ui">REVIEW</span> opens the <span class="ui">Requests</span> tab.</td></tr>
+<tr><td><span class="ui">You are already swapping with Meghana.</span> (<span class="ui">CHAT</span>)</td><td>You tap <span class="ui">Request Swap</span> for a student in your Messages list</td><td>Nothing was sent. <span class="ui">CHAT</span> opens the <span class="ui">Messages</span> tab.</td></tr>
+<tr><td><span class="ui">You already asked Priya for a swap.</span></td><td>You ask again (rarely possible, because the button is switched off)</td><td>Nothing was sent. The first request is still waiting.</td></tr>
+<tr><td><span class="ui">Saved to bookmarks</span> or <span class="ui">Removed from bookmarks</span></td><td>You tap the bookmark icon</td><td>The post was added to or removed from your saved posts.</td></tr>
+<tr><td><span class="ui">"Flutter app development" is now live on your feed!</span></td><td>You tap <span class="ui">Post to feed</span></td><td>Your post is at the top of Home. Your own skill name appears between the quotation marks.</td></tr>
+<tr><td><span class="ui">Swap accepted! Chat with Kavya is now open.</span> (<span class="ui">OPEN</span>)</td><td>You tap <span class="ui">Accept</span></td><td>The chat is in <span class="ui">Messages</span>. <span class="ui">OPEN</span> opens it.</td></tr>
+<tr><td><span class="ui">Declined Kavya's request</span></td><td>You tap <span class="ui">Decline</span></td><td>The request is gone and no chat was created.</td></tr>
+<tr><td><span class="ui">Swap completed! Your counter went up by one.</span></td><td>You choose <span class="ui">Mark swap as completed</span></td><td><span class="ui">Swaps Completed</span> on Profile is one higher.</td></tr>
+</tbody>
+</table>
+
+<h2>The swap journey in five lines</h2>
+<div class="keep">
+<ol class="steps">
+<li>Browse <span class="ui">Home</span> or <span class="ui">Explore</span> and find a student who teaches what you want to learn.</li>
+<li>Tap <span class="ui">Request Swap</span>. The request waits under <span class="ui">Swaps</span> &gt; <span class="ui">Requests</span> &gt; <span class="ui">Sent</span>, and the demo never answers it.</li>
+<li>Accept a received request under <span class="ui">Swaps</span> &gt; <span class="ui">Requests</span> &gt; <span class="ui">Received</span>. The chat opens in <span class="ui">Messages</span>.</li>
+<li>Write to the student. Every message you send gets an automatic reply.</li>
+<li>Open the chat menu, choose <span class="ui">Mark swap as completed</span> and watch <span class="ui">Swaps Completed</span> on <span class="ui">Profile</span> go up by one.</li>
+</ol>
+</div>
+</section>

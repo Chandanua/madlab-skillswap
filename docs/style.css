@@ -1,0 +1,181 @@
+/* SkillSwap documentation: A4 print stylesheet */
+
+@font-face { font-family: 'Poppins'; src: url('fonts/Poppins-Regular.ttf'); font-weight: 400; }
+@font-face { font-family: 'Poppins'; src: url('fonts/Poppins-Medium.ttf'); font-weight: 500; }
+@font-face { font-family: 'Poppins'; src: url('fonts/Poppins-SemiBold.ttf'); font-weight: 600; }
+@font-face { font-family: 'Poppins'; src: url('fonts/Poppins-Bold.ttf'); font-weight: 700; }
+
+:root {
+  --primary: #5B5BD6;
+  --primary-dark: #3b3aa8;
+  --accent: #8E54E9;
+  --ink: #1d1b2e;
+  --muted: #5f5b73;
+  --faint: #7a7790;
+  --line: #dcdbea;
+  --tint: #EEEDFB;
+  --tint-2: #f7f6fd;
+}
+
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+@page {
+  size: A4;
+  margin: 20mm 19mm 22mm 19mm;
+  @bottom-left {
+    content: "SkillSwap  \00B7  Technical Document & User Manual";
+    font: 400 7.5pt Poppins, sans-serif; color: #7a7790; vertical-align: top; padding-top: 6mm;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font: 400 7.5pt Poppins, sans-serif; color: #7a7790; vertical-align: top; padding-top: 6mm;
+  }
+}
+@page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+@page part  { margin: 0; @bottom-left { content: ""; color: transparent; display: none; } @bottom-right { content: ""; color: transparent; display: none; } }
+
+html { font-size: 10pt; }
+body {
+  margin: 0; color: var(--ink);
+  font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  line-height: 1.52; font-size: 10pt;
+  orphans: 3; widows: 3;
+}
+
+/* ---------------------------------------------------------------- cover */
+.cover {
+  page: cover; position: relative; overflow: hidden;
+  width: 210mm; height: 297mm; color: #fff;
+  background: linear-gradient(155deg, #3d3bb5 0%, #5B5BD6 45%, #8E54E9 100%);
+  break-after: page;
+}
+.cover .brand { position: absolute; left: 22mm; top: 24mm; display: flex; align-items: center; gap: 5mm; }
+.cover .brand img { width: 22mm; height: 22mm; border-radius: 5mm; box-shadow: 0 2mm 5mm rgba(0,0,0,.25); }
+.cover .brand span { font: 600 16pt Poppins; letter-spacing: .02em; }
+.cover h1.cover-title { position: absolute; left: 22mm; top: 66mm; margin: 0; width: 120mm; font: 700 34pt/1.12 Poppins; border: 0; padding: 0; color: #fff; }
+.cover .cover-sub { position: absolute; left: 22mm; top: 112mm; width: 118mm; font: 400 12.5pt/1.5 Poppins; color: rgba(255,255,255,.88); }
+.cover .meta { position: absolute; left: 22mm; top: 146mm; width: 76mm; font: 400 9pt/1.5 Poppins; }
+.cover .meta div { display: flex; border-top: 1px solid rgba(255,255,255,.35); padding: 2.2mm 0; }
+.cover .meta b { font-weight: 600; width: 27mm; flex: none; }
+.cover .phones { position: absolute; right: 0; bottom: -40mm; width: 96mm; height: 190mm; }
+.cover .phones img { position: absolute; width: 62mm; border: 1.8mm solid #14122a; border-radius: 7mm; box-shadow: 0 3mm 9mm rgba(0,0,0,.4); }
+.cover .phones img.p1 { left: 4mm; top: 26mm; transform: rotate(-5deg); }
+.cover .phones img.p2 { left: 36mm; top: 0; transform: rotate(4deg); }
+.cover .foot { position: absolute; left: 22mm; bottom: 16mm; font: 400 8.5pt Poppins; color: rgba(255,255,255,.8); }
+
+/* ------------------------------------------------------- part title page */
+.part-page {
+  page: part; position: relative; overflow: hidden;
+  width: 210mm; height: 297mm; break-before: page; break-after: page;
+  background: var(--tint-2); padding: 0 24mm;
+  display: flex; flex-direction: column; justify-content: center;
+}
+.part-page::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 9mm; background: linear-gradient(180deg, #5B5BD6, #8E54E9); }
+.part-page .kicker { font: 600 11pt Poppins; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+.part-page .letter { font: 700 110pt/1 Poppins; color: var(--primary); margin: 4mm 0 2mm; }
+.part-page h1.part-title { font: 700 30pt/1.15 Poppins; margin: 0 0 6mm; color: var(--ink); border: 0; padding: 0; }
+.part-page p { font-size: 12pt; color: var(--muted); max-width: 120mm; margin: 0 0 8mm; }
+.part-page ol { margin: 0; padding-left: 5mm; color: var(--ink); font-size: 10.5pt; columns: 2; column-gap: 12mm; max-width: 150mm; }
+.part-page ol li { margin-bottom: 1.6mm; break-inside: avoid; }
+
+/* ------------------------------------------------------------------ TOC */
+.toc { break-before: page; }
+.toc-title { font: 700 24pt Poppins; color: var(--primary-dark); margin: 0 0 6mm; padding-bottom: 3mm; border-bottom: 2px solid var(--primary); }
+.toc-part { font: 600 11pt Poppins; color: var(--accent); letter-spacing: .06em; text-transform: uppercase; margin: 7mm 0 2mm; }
+.toc a { color: inherit; text-decoration: none; border: 0; }
+.toc-row { display: flex; align-items: baseline; gap: 2mm; line-height: 1.35; }
+.toc-row .n { flex: none; width: 9mm; color: var(--primary); font-family: Poppins; font-weight: 600; }
+.toc-row .t { flex: none; max-width: 135mm; }
+.toc-row .dots { flex: 1; border-bottom: 1px dotted #b3b1cc; transform: translateY(-1.2mm); min-width: 6mm; }
+.toc-row .pg { flex: none; width: 8mm; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.toc-row.ch { margin-top: 2.2mm; font: 600 10pt Poppins; }
+.toc-row.sec { padding-left: 9mm; font-size: 9pt; color: var(--muted); }
+.toc-row.sec .n { width: 10mm; color: var(--faint); font-weight: 500; }
+
+/* ------------------------------------------------------------- chapters */
+section.chapter { break-before: page; }
+h1, h2, h3 { font-family: Poppins, 'Segoe UI', sans-serif; color: var(--ink); break-after: avoid; }
+section.chapter > h1 {
+  font-weight: 700; font-size: 25pt; line-height: 1.15; color: var(--primary-dark);
+  margin: 0 0 4mm; padding-bottom: 3.5mm; border-bottom: 2px solid var(--primary);
+}
+h1 .hn { display: block; font: 600 9pt Poppins; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); margin-bottom: 1.5mm; }
+h1 .hn::before { content: "Chapter "; }
+h2 { font-weight: 600; font-size: 14pt; line-height: 1.25; margin: 8mm 0 2.5mm; color: var(--ink); }
+h2 .hn { color: var(--primary); margin-right: 0.9mm; font-weight: 700; }
+h3 { font-weight: 600; font-size: 10.8pt; margin: 5.5mm 0 1.5mm; color: var(--primary-dark); }
+p { margin: 0 0 2.6mm; }
+p.lead { font-size: 11.3pt; line-height: 1.55; color: #3f3c55; margin: 0 0 5mm; padding-left: 4mm; border-left: 3px solid var(--accent); }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1.1mm; }
+li > ul, li > ol { margin-top: 1.1mm; margin-bottom: 0; }
+strong { font-weight: 600; }
+a { color: var(--primary-dark); text-decoration: none; border-bottom: 1px dotted var(--primary); }
+
+code { font-family: Consolas, 'Cascadia Mono', 'Courier New', monospace; font-size: .9em; background: #f0effb; padding: 0 1.2mm; border-radius: 1mm; color: #2c2a6e; }
+.ui { font-family: Poppins, sans-serif; font-weight: 500; font-size: .92em; background: var(--tint); color: var(--primary-dark); padding: 0 1.6mm; border-radius: 1.2mm; white-space: nowrap; }
+
+pre.code {
+  font-family: Consolas, 'Cascadia Mono', 'Courier New', monospace; font-size: 7.9pt; line-height: 1.42;
+  background: var(--tint-2); border: 1px solid var(--line); border-left: 3px solid var(--primary);
+  border-radius: 1.5mm; padding: 2.6mm 3.4mm; margin: 0 0 4mm; white-space: pre-wrap; word-break: break-word;
+  break-inside: avoid; color: #24223d;
+}
+pre.code code { background: none; padding: 0; font-size: inherit; color: inherit; }
+
+/* tables */
+table.spec { width: 100%; border-collapse: collapse; margin: 0 0 4.5mm; font-size: 8.8pt; line-height: 1.38; counter-increment: tbl; }
+table.spec caption { caption-side: top; text-align: left; font: 600 8.8pt Poppins; color: var(--primary-dark); padding: 0 0 1.6mm; break-after: avoid; }
+table.spec caption::before { content: "Table " counter(tbl) ". "; color: var(--accent); }
+table.spec thead { display: table-header-group; }
+table.spec th { background: var(--tint); color: #2b2a6b; font: 600 8.4pt Poppins; text-align: left; padding: 1.9mm 2.4mm; border-bottom: 1.5px solid var(--primary); vertical-align: bottom; }
+table.spec td { padding: 1.7mm 2.4mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.spec tbody tr:nth-child(even) td { background: #faf9ff; }
+table.spec tr { break-inside: avoid; }
+table.spec caption { break-after: avoid; }
+table.spec thead { break-after: avoid; }
+table.spec tbody tr:first-child { break-before: avoid; }
+table.spec:not(:has(tbody tr:nth-child(4))) { break-inside: avoid; }
+table.spec.compact { font-size: 8.1pt; line-height: 1.32; }
+table.spec.compact td { padding: 1.2mm 2mm; }
+table.spec.compact th { padding: 1.4mm 2mm; font-size: 7.9pt; }
+table.spec td code, table.spec th code { font-size: .88em; overflow-wrap: break-word; word-break: normal; }
+
+/* callouts */
+.callout { border-left: 4px solid var(--primary); background: #EEF0FF; border-radius: 0 2mm 2mm 0; padding: 2.6mm 4mm 2.6mm 4.2mm; margin: 0 0 4.5mm; font-size: 9.3pt; line-height: 1.45; break-inside: avoid; }
+.callout strong:first-child { font-family: Poppins; font-weight: 600; color: var(--primary-dark); margin-right: 1.2mm; }
+.callout.tip  { border-color: #16a34a; background: #ECFDF3; }
+.callout.tip strong:first-child { color: #166534; }
+.callout.warn { border-color: #f59e0b; background: #FFF7E6; }
+.callout.warn strong:first-child { color: #92400e; }
+.callout p:last-child { margin-bottom: 0; }
+
+/* numbered procedure */
+ol.steps { list-style: none; counter-reset: step; padding-left: 0; margin: 0 0 4mm; }
+ol.steps > li { counter-increment: step; position: relative; padding-left: 9.5mm; margin-bottom: 2.4mm; min-height: 6.5mm; }
+ol.steps > li::before { content: counter(step); position: absolute; left: 0; top: .2mm; width: 6.2mm; height: 6.2mm; border-radius: 50%; background: var(--primary); color: #fff; font: 600 8.4pt/6.2mm Poppins; text-align: center; }
+
+.keep { break-inside: avoid; }
+.pagebreak { break-after: page; }
+
+/* figures and diagrams */
+.part-body { counter-reset: tbl fig; }
+figure { margin: 0; }
+figure.fig { margin: 2mm 0 5mm; text-align: center; break-inside: avoid; counter-increment: fig; }
+figure.fig svg.diagram { width: 100%; height: auto; max-height: 150mm; }
+figure.fig svg text { font-family: 'Segoe UI', Poppins, Arial, sans-serif; }
+figcaption { font-size: 8.4pt; color: var(--muted); line-height: 1.35; margin-top: 1.6mm; }
+figure.fig figcaption::before { content: "Figure " counter(fig) ". "; font-weight: 600; color: var(--accent); }
+
+figure.shot { text-align: center; break-inside: avoid; margin: 3mm auto 4mm; width: 58mm; }
+figure.shot img { display: block; width: 100%; height: auto; border: 1.5mm solid #14122a; border-radius: 6.2mm; background: #14122a; }
+figure.shot figcaption { margin-top: 2mm; font-size: 8pt; }
+.shots { display: flex; justify-content: center; align-items: flex-start; gap: 6mm; margin: 2mm 0 4mm; break-inside: avoid; }
+.shots figure.shot { margin: 0; width: 56mm; flex: none; }
+.shots figure.shot:first-child:nth-last-child(3), .shots figure.shot:first-child:nth-last-child(3) ~ figure.shot { width: 48mm; }
+.shots figure.shot:first-child:nth-last-child(4), .shots figure.shot:first-child:nth-last-child(4) ~ figure.shot { width: 38mm; }
+.shots figure.shot:only-child { width: 60mm; }
+figure.shot img[src$="16_app_icon.png"] { border: 0; border-radius: 0; box-shadow: none; background: none; width: 30mm; margin: 0 auto; }
+
+/* page-flow helpers */
+table, figure, .callout, pre { orphans: 2; widows: 2; }

@@ -1,0 +1,23 @@
+# Lint rules are listed here directly so pubspec.yaml can stay minimal
+# (only `provider` and `google_fonts` as dependencies).
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+  errors:
+    # We deliberately import package:flutter/material.dart (works on every
+    # Flutter version) instead of adding an extra material_ui dependency.
+    deprecated_member_use: ignore
+
+linter:
+  rules:
+    - avoid_print
+    - prefer_const_constructors
+    - prefer_const_literals_to_create_immutables
+    - prefer_final_fields
+    - prefer_final_locals
+    - unnecessary_this
+    - use_key_in_widget_constructors
+    - sized_box_for_whitespace
+    - avoid_unnecessary_containers
+    - no_leading_underscores_for_local_identifiers

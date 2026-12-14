@@ -1,0 +1,651 @@
+<section class="chapter" id="t-intro">
+<h1>Introduction</h1>
+<p class="lead">SkillSwap is a hyper-local, barter-style learning app for students: you teach something you know, you learn something you want, and no money changes hands. This Technical Document explains how the finished Android app is built, how it meets its brief and how it was checked.</p>
+
+<h2>Purpose of the app</h2>
+<p>Many students know something a classmate wants to learn, and want to learn something that the same classmate can teach. SkillSwap lets such students find each other nearby and trade lessons directly, skill for skill. Typical swaps are "teach Flutter, learn guitar" or "teach Python, learn UI design".</p>
+<p>The app is a college project showcase. It is <strong>frontend only</strong> and works <strong>100% offline</strong>: there is no backend, no account system and no network access. All the people, posts, requests and chat messages the user sees come from one bundled file, <code>assets/mock_data.json</code>, and every change the user makes lives in memory while the app runs.</p>
+
+<h2>Purpose of this document</h2>
+<p>This document has two parts. The Technical Document (this part) records what the app has to do, how it is built, how it was tested and how the APK is produced. It is written for a lecturer who evaluates the project and for developers who will maintain or extend it. The User Manual, which follows it, is written for students who only want to install and use the app; it starts at <a href="#m-welcome">the welcome page</a>.</p>
+
+<h2>How a swap works</h2>
+<p>The whole app serves one short story. The four steps below are what a student does on screen.</p>
+<ol class="steps">
+<li><strong>Offer.</strong> The student publishes a skill they can teach and a skill they want to learn (<span class="ui">Post</span> tab), or browses what neighbours offer (<span class="ui">Home</span> and <span class="ui">Explore</span> tabs).</li>
+<li><strong>Request.</strong> On a post or a peer card the student presses <span class="ui">Request Swap</span>. The app writes the request message from a template and files the request under <span class="ui">Swaps</span>, in the Sent list. Requests from other students arrive in the Received list.</li>
+<li><strong>Accept and chat.</strong> Pressing <span class="ui">Accept</span> on a received request starts a conversation in <span class="ui">Messages</span> with an opening line already written, and a SnackBar offers to open it.</li>
+<li><strong>Complete.</strong> After the two students have exchanged their lessons, the student chooses <span class="ui">Mark swap as completed</span> in the chat menu, and the <span class="ui">Swaps Completed</span> counter on the <span class="ui">Profile</span> tab goes up by one.</li>
+</ol>
+<p>SkillSwap only arranges the swap. It has no video calls, scheduling or payments; the lessons themselves happen between the two students.</p>
+
+<h2>Scope and non-goals</h2>
+<p>The brief asked for a complete, runnable showcase rather than a production service. The boundaries below are deliberate.</p>
+<h3>In scope</h3>
+<ul>
+<li>Five tabs: <span class="ui">Home</span> (feed with category filters, Like, Bookmark and Request Swap), <span class="ui">Explore</span> (live search of peers), <span class="ui">Post</span> (validated form), <span class="ui">Swaps</span> (Requests and Messages with a working mock chat) and <span class="ui">Profile</span> (skills, counters and a Dark/Light switch).</li>
+<li>Material 3 light and dark themes, and a release APK that can be installed on a phone.</li>
+<li>A test suite that drives the real app with the real data.</li>
+</ul>
+<h3>Deliberate non-goals</h3>
+<ul>
+<li><strong>No backend and no real networking.</strong> There is no server, Firebase or REST call and there are no network images. The release APK declares no internet permission, so the app physically cannot reach the network.</li>
+<li><strong>No accounts.</strong> The app always starts as the same built-in student, taken from the <code>currentUser</code> entry of the JSON file.</li>
+<li><strong>No persistence.</strong> Likes, posts, requests and messages are kept in memory and are reset when the app restarts.</li>
+<li><strong>No real people.</strong> Peers are mock data. They answer chat messages with canned replies, and a request the user sends is never answered.</li>
+<li><strong>No location access.</strong> Distances such as "1.2 km away" are fixed numbers in the JSON file; the app never reads the device location.</li>
+<li><strong>Android only, sideloading only.</strong> The release APK is signed with the Android debug key, which is fine for installing on a phone but not for uploading to the Play Store.</li>
+</ul>
+
+<h2>Intended readers</h2>
+<div class="keep">
+<table class="spec compact"><caption>Readers and where to start</caption>
+<thead><tr><th>Reader</th><th>Typical question</th><th>Start with</th></tr></thead>
+<tbody>
+<tr><td>Lecturer or evaluator</td><td>Does the app meet the brief, how was it checked, and where are its limits?</td><td><a href="#t-compliance">Requirements and compliance</a>, <a href="#t-qa">Quality assurance</a>, <a href="#t-limits">Limitations</a></td></tr>
+<tr><td>Future developer</td><td>How is the code organised, and how do I change or extend it?</td><td><a href="#t-arch">Architecture</a>, <a href="#t-structure">Project structure</a>, <a href="#t-state">State management</a>, <a href="#t-build">Build, signing and deployment</a></td></tr>
+<tr><td>End user (student)</td><td>How do I install and use the app?</td><td><a href="#m-welcome">User Manual</a></td></tr>
+</tbody></table>
+</div>
+
+<h2>Document map</h2>
+<table class="spec compact"><caption>Chapters of the Technical Document and the start of the User Manual</caption>
+<thead><tr><th>Chapter</th><th>What it covers</th></tr></thead>
+<tbody>
+<tr><td><a href="#t-compliance">Requirements and compliance</a></td><td>Every requirement of the original brief, where the code meets it and the evidence.</td></tr>
+<tr><td><a href="#t-stack">Technology stack and dependencies</a></td><td>Toolchain versions, the two packages, offline fonts and the missing internet permission.</td></tr>
+<tr><td><a href="#t-arch">Architecture</a></td><td>Layers, data flow, provider wiring, navigation, start-up and design decisions.</td></tr>
+<tr><td><a href="#t-structure">Project structure</a></td><td>Folder tree, file responsibilities and the Android-side customisations.</td></tr>
+<tr><td><a href="#t-data">Data layer</a></td><td>The bundled JSON file: how it is loaded, what each key means and which rules the data obeys.</td></tr>
+<tr><td><a href="#t-models">Domain models</a></td><td>The plain Dart classes in <code>models.dart</code>, built from the JSON.</td></tr>
+<tr><td><a href="#t-state">State management</a></td><td>The <code>AppState</code> class: its data, its API, the swap and chat flows and the rules it enforces.</td></tr>
+<tr><td><a href="#t-ui">UI and theme design</a></td><td>The Material 3 theme built from one seed colour, the bundled Poppins typeface, shapes and icons.</td></tr>
+<tr><td><a href="#t-screens">Screen specifications</a></td><td>What each of the five tabs shows, which state it reads and how it reacts to input.</td></tr>
+<tr><td><a href="#t-qa">Quality assurance</a></td><td>Static analysis, the widget tests, the 320 dp overflow sweep and the independent code review.</td></tr>
+<tr><td><a href="#t-build">Build, signing and deployment</a></td><td>The toolchain and commands, the anatomy of the APK, its permissions and signature, and the Android settings behind it.</td></tr>
+<tr><td><a href="#t-limits">Limitations</a></td><td>Known limits and accepted trade-offs.</td></tr>
+<tr><td><a href="#t-appendix">Appendix</a></td><td>Reference material.</td></tr>
+<tr><td><a href="#m-welcome">Welcome to SkillSwap</a></td><td>The start of the User Manual: installing the app and using every screen, written for students.</td></tr>
+</tbody></table>
+
+<h2>At a glance</h2>
+<table class="spec"><caption>SkillSwap 1.0.0 at a glance</caption>
+<thead><tr><th>Item</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td>Platform</td><td>Android only (a Flutter app; <code>android/</code> is its only platform project)</td></tr>
+<tr><td>Minimum Android</td><td>7.0 (API level 24); compile and target SDK 36</td></tr>
+<tr><td>Version</td><td>1.0.0 (version code 1)</td></tr>
+<tr><td>Package id</td><td><code>com.skillswap.skillswap</code>; display name "SkillSwap"</td></tr>
+<tr><td>Release APK</td><td>About 49.4 MiB (51,759,586 bytes): one fat APK with three ABIs (arm64-v8a, armeabi-v7a, x86_64), signed with the Android debug key (APK Signature Scheme v2)</td></tr>
+<tr><td>Network</td><td>None: the release APK declares no internet permission</td></tr>
+<tr><td>Dependencies</td><td><code>provider</code> and <code>google_fonts</code>; <code>flutter_test</code> for tests</td></tr>
+<tr><td>Data source</td><td><code>assets/mock_data.json</code> (12.6 KB), read once through <code>rootBundle</code></td></tr>
+<tr><td>State management</td><td>One <code>AppState extends ChangeNotifier</code>, provided with <code>provider</code></td></tr>
+<tr><td>Themes</td><td>Material 3, light and dark, seeded from <code>#5B5BD6</code>; Poppins typeface, bundled in the app</td></tr>
+<tr><td>Tests</td><td>23 widget tests, all passing; <code>flutter analyze</code> reports no issues</td></tr>
+<tr><td>Code size</td><td>9 Dart files in <code>lib/</code> (about 2,600 non-blank lines) and one test file (about 440 non-blank lines)</td></tr>
+<tr><td>Toolchain</td><td>Flutter 3.50.3 (stable channel), Dart 3.14.3</td></tr>
+</tbody></table>
+
+<h2>Conventions</h2>
+<ul>
+<li>File paths are relative to the project root, for example <code>lib/main.dart</code>.</li>
+<li><code>Monospace text</code> marks class and method names, file names and short code. Text in the style of <span class="ui">Request Swap</span> is a label exactly as it appears on screen.</li>
+<li>The prose uses British spelling; identifiers are quoted exactly as they appear in the code (for example <code>color</code>).</li>
+<li>Line counts are non-blank lines, comments included.</li>
+</ul>
+</section>
+<section class="chapter" id="t-compliance">
+<h1>Requirements and compliance</h1>
+<p class="lead">This chapter checks the finished app against the fourteen requirements of the original project brief. Each row says where the code meets the requirement and what proves it: a named widget test, a search of the source or a tool run.</p>
+
+<h2>How to read the matrix</h2>
+<p>The requirements are numbered R1 to R14 here so that they can be referred to; the numbers are not part of the brief. The <em>Evidence</em> column uses three kinds of proof: <em>Inspection</em> (reading or searching the source), <em>Tests</em> (widget tests in <code>test/widget_test.dart</code>, quoted by name) and <em>Tool</em> (output of <code>flutter analyze</code>, <code>flutter test</code> or a check of the release APK). The tests run the real app with the real <code>assets/mock_data.json</code>; they are described in <a href="#t-qa">Quality assurance</a>.</p>
+
+<h2>Foundations</h2>
+<p>R1 to R6 cover the offline promise, the data file, state management, the package list, the theme and the folder layout.</p>
+<table class="spec compact"><caption>Compliance matrix: foundations</caption>
+<thead><tr><th>Req.</th><th>Requirement</th><th>How and where it is met</th><th>Evidence</th></tr></thead>
+<tbody>
+<tr><td>R1</td>
+<td>Frontend only and 100% offline: no backend, Firebase, REST calls or network images. Avatars are coloured initials or Material icons.</td>
+<td>There is no network code in <code>lib/</code>; the only <code>dart:</code> libraries imported are <code>dart:async</code>, <code>dart:convert</code> and <code>dart:math</code>, all in <code>app_state.dart</code>. Avatars are <code>InitialsAvatar</code> (<code>lib/widgets/skill_card.dart</code>), a <code>CircleAvatar</code> that shows initials on the person's own colour; every other picture is a Material <code>Icons</code> glyph. Fonts are bundled and the release manifest requests no internet permission (see <a href="#t-stack">Technology stack and dependencies</a>).</td>
+<td><em>Inspection:</em> a search of <code>lib/</code> finds no HTTP, Firebase or image-loading code and no <code>Image</code> widget. <em>Tool:</em> <code>aapt2 dump permissions</code> on the release APK lists only <code>DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code>.</td></tr>
+<tr><td>R2</td>
+<td>No hard-coded UI data. All mock users, skill posts, swap requests and chat messages live in one <code>assets/mock_data.json</code>, loaded once at start-up through <code>rootBundle</code>. The data is realistic: no filler text, college skills, local area names, distances such as "1.2 km away".</td>
+<td><code>assets/mock_data.json</code> (12.6 KB) holds 4 categories, the current user, 4 text templates, 6 auto-replies, 18 peers, 12 posts, 4 requests and 3 chats. <code>AppState.load()</code> is the only code that reads it, and <code>main()</code> starts it once. Even the sentences the app writes (request message, "swap accepted" opener, completion message, post description) are <code>templates</code> in the JSON. Peers live in seven named areas (Koramangala, HSR Layout, Indiranagar, BTM Layout, Jayanagar, Whitefield, Marathahalli), and <code>Peer.distanceLabel</code> formats distances as "1.2 km away".</td>
+<td><em>Inspection:</em> only <code>app_state.dart</code> uses <code>rootBundle</code>; the JSON contains no filler text. <em>Tests:</em> "loads mock data and shows the feed"; "seed data is consistent: no feed author is already connected".</td></tr>
+<tr><td>R3</td>
+<td>A single <code>AppState extends ChangeNotifier</code> used through <code>provider</code>; no BLoC, Riverpod or GetX.</td>
+<td><code>class AppState extends ChangeNotifier</code> in <code>lib/state/app_state.dart</code> holds all shared state and logic. One <code>ChangeNotifierProvider</code> in <code>main()</code> exposes it, and widgets use <code>context.watch</code>, <code>context.read</code> and <code>context.select</code>. Purely visual state (text controllers, scroll controllers, the <code>TabController</code>, the search text) stays in the <code>State</code> objects of the widgets that own it.</td>
+<td><em>Inspection:</em> <code>AppState</code> is the only <code>ChangeNotifier</code> subclass in <code>lib/</code>, and <code>pubspec.yaml</code> lists no other state-management package. <em>Tests:</em> every test supplies the real <code>AppState</code> through <code>ChangeNotifierProvider&lt;AppState&gt;.value</code>.</td></tr>
+<tr><td>R4</td>
+<td>A minimal <code>pubspec.yaml</code> with only <code>provider</code> and <code>google_fonts</code>.</td>
+<td>The dependencies are <code>flutter</code> (the SDK), <code>provider: ^6.1.2</code> and <code>google_fonts: ^6.2.1</code>; the only dev dependency is <code>flutter_test</code> (the SDK). The lint rules are written into <code>analysis_options.yaml</code>, so no lint package is needed.</td>
+<td><em>Inspection:</em> <code>pubspec.yaml</code> (20 non-blank lines, 24 in all). The two packages bring their own dependencies, so <code>pubspec.lock</code> lists 55 packages in total (see <a href="#t-stack">Technology stack and dependencies</a>).</td></tr>
+<tr><td>R5</td>
+<td>Material 3 with <code>useMaterial3: true</code> and <code>ColorScheme.fromSeed</code>; light and dark themes.</td>
+<td><code>_buildTheme(Brightness)</code> in <code>lib/main.dart</code> creates <code>ColorScheme.fromSeed(seedColor: _seed, brightness: brightness)</code> from the seed colour <code>0xFF5B5BD6</code> and passes it to <code>ThemeData(useMaterial3: true, ...)</code>. <code>MaterialApp</code> receives <code>theme</code>, <code>darkTheme</code> and <code>themeMode</code>.</td>
+<td><em>Tests:</em> "profile shows data and the dark mode switch works" (the brightness changes from light to dark); "chip labels have a readable colour (dark=false)" and "(dark=true)"; "no layout overflow on a small 320dp phone in light and dark".</td></tr>
+<tr><td>R6</td>
+<td>The exact folder layout: <code>assets/mock_data.json</code>, <code>lib/main.dart</code>, <code>lib/models/models.dart</code>, <code>lib/state/app_state.dart</code>, <code>lib/widgets/skill_card.dart</code> and, in <code>lib/screens/</code>, <code>feed_screen.dart</code>, <code>explore_screen.dart</code>, <code>post_screen.dart</code>, <code>chat_screen.dart</code>, <code>profile_screen.dart</code>.</td>
+<td>All ten files exist at exactly these paths, and <code>lib/</code> contains no other Dart file (see <a href="#t-structure">Project structure</a>). The only additions are outside <code>lib/</code>: the bundled fonts in <code>assets/google_fonts/</code> and the tests in <code>test/widget_test.dart</code>.</td>
+<td><em>Inspection:</em> the directory listing. Note that <code>skill_card.dart</code> holds more than one card (see the notes below).</td></tr>
+</tbody></table>
+
+<h2>Features</h2>
+<p>R7 to R11 describe what the user can do on each tab.</p>
+<table class="spec compact"><caption>Compliance matrix: features</caption>
+<thead><tr><th>Req.</th><th>Requirement</th><th>How and where it is met</th><th>Evidence</th></tr></thead>
+<tbody>
+<tr><td>R7</td>
+<td>Home feed: horizontal <code>FilterChip</code>s (All, Tech, Design, Music, Languages), Like and Bookmark toggles, and a Request Swap button that shows a SnackBar and adds a request.</td>
+<td><code>FeedScreen</code> (<code>feed_screen.dart</code>) shows a horizontal list of <code>FilterChip</code>s built from <code>['All', ...state.categories]</code>; the four categories come from the JSON. Each post is a <code>SkillCard</code> (<code>skill_card.dart</code>) with Like (<code>AppState.toggleLike</code>), Bookmark (<code>toggleBookmark</code>) and <span class="ui">Request Swap</span>. That button calls <code>AppState.requestSwap</code>, which adds an outgoing <code>SwapRequest</code>, and <code>showSwapFeedback</code> shows the SnackBar "Swap request sent to ...!" with a <span class="ui">VIEW</span> action.</td>
+<td><em>Tests:</em> "category chips filter the feed"; "like and bookmark toggles update state"; "Request Swap adds a request; the SnackBar goes away by itself"; "SnackBar VIEW opens Requests and scrolls to the Sent card". The five chips are counted in "loads mock data and shows the feed".</td></tr>
+<tr><td>R8</td>
+<td>Explore: real-time search by skill or area, with peers sorted by distance.</td>
+<td><code>ExploreScreen</code> filters on every keystroke (<code>TextField.onChanged</code>) through <code>AppState.searchPeers</code>. That method matches name, area, skills taught and skills wanted, ignoring case, and sorts by <code>distanceKm</code>, nearest first. The list header reads, for example, "18 peers &bull; sorted by distance".</td>
+<td><em>Tests:</em> "Explore filters by skill/area and sorts by distance"; "Explore uses correct singular/plural wording".</td></tr>
+<tr><td>R9</td>
+<td>Post: a form with Skill I Can Teach, a Category dropdown, Skill I Want to Learn and Area. The new card appears on top of the Home feed and the app switches to the feed tab.</td>
+<td><code>PostScreen</code> has <span class="ui">Skill I can teach</span>, a <span class="ui">Category</span> dropdown (<code>DropdownButtonFormField</code>), <span class="ui">Skill I want to learn</span> and <span class="ui">Area / Location</span> (pre-filled from the profile), plus an optional <span class="ui">Short description (optional)</span> field. <span class="ui">Post to feed</span> validates the form and calls <code>AppState.addPost</code>, which inserts the post at index 0, resets the filter to All and sets <code>tabIndex = 0</code>.</td>
+<td><em>Tests:</em> "posting a skill adds it to the top of the feed and opens Home"; "validation messages disappear once the field is fixed"; "a new post scrolls a scrolled-down feed back to the top".</td></tr>
+<tr><td>R10</td>
+<td>Swap and Chat: a <code>TabBar</code>; Requests with Accept and Decline, where accepting moves the person into active chats; Messages with threads that open a working mock chat.</td>
+<td><code>ChatScreen</code> (<code>chat_screen.dart</code>) has a <code>TabBar</code> with <span class="ui">Requests</span> and <span class="ui">Messages</span> tabs (the <span class="ui">Messages</span> label always shows a count; the <span class="ui">Requests</span> label shows one while received requests are pending). Received requests offer <span class="ui">Decline</span> and <span class="ui">Accept</span>; <code>AppState.acceptRequest</code> removes the request and puts a <code>ChatThread</code> at the top of <code>threads</code>. Tapping a thread opens <code>ChatDetailScreen</code>, where <code>AppState.sendMessage</code> adds the user's message and, after 1.2 to 2 seconds, a canned reply from <code>autoReplies</code>. Requests the user sends are listed under <span class="ui">Sent</span> with <span class="ui">Cancel request</span>.</td>
+<td><em>Tests:</em> "accepting a request moves the peer into Messages"; "declining removes the request without creating a chat"; "sending a chat message updates the conversation"; "short chat messages get a short bubble".</td></tr>
+<tr><td>R11</td>
+<td>Profile: name, bio, Skills I Teach and Skills I Want to Learn chips, a Swaps Completed counter and a working Dark/Light switch.</td>
+<td><code>ProfileScreen</code> shows a header card (name, college and area, bio), three stat cards (<span class="ui">Swaps Completed</span>, <span class="ui">Active Chats</span>, <span class="ui">Saved</span>), the chip groups <span class="ui">Skills I Teach</span> and <span class="ui">Skills I Want to Learn</span>, and a <span class="ui">Dark mode</span> switch bound to <code>AppState.setDark</code>. The counter grows when <code>AppState.completeSwap</code> runs, from the chat menu item <span class="ui">Mark swap as completed</span>.</td>
+<td><em>Tests:</em> "profile shows data and the dark mode switch works"; "the three profile stat cards have the same height".</td></tr>
+</tbody></table>
+
+<h2>Shell, code quality and look</h2>
+<p>R12 to R14 concern <code>main.dart</code>, the state of the source code and the appearance.</p>
+<table class="spec compact"><caption>Compliance matrix: shell, code quality and look</caption>
+<thead><tr><th>Req.</th><th>Requirement</th><th>How and where it is met</th><th>Evidence</th></tr></thead>
+<tbody>
+<tr><td>R12</td>
+<td><code>main.dart</code> handles theme switching and uses <code>NavigationBar</code> with <code>IndexedStack</code>.</td>
+<td><code>SkillSwapApp</code> reads <code>AppState.themeMode</code> with <code>context.select</code> and gives <code>MaterialApp</code> the light theme, the dark theme and the mode. <code>RootShell</code> places an <code>IndexedStack</code> of the five tab screens above a <code>NavigationBar</code> with five destinations (<span class="ui">Home</span>, <span class="ui">Explore</span>, <span class="ui">Post</span>, <span class="ui">Swaps</span>, <span class="ui">Profile</span>). The chosen mode is stored in <code>AppState</code>, so the Profile switch can change it.</td>
+<td><em>Tests:</em> "profile shows data and the dark mode switch works"; "the Android back button goes Home before leaving the app". The helper <code>goToTab</code> moves between tabs by tapping the <code>NavigationBar</code> destinations.</td></tr>
+<tr><td>R13</td>
+<td>Complete, runnable, well-commented code with zero placeholders or to-do markers (verified with grep).</td>
+<td>Every Dart file opens with a header comment that states its role, and non-obvious decisions are explained next to the code (for example why a SnackBar needs <code>persist: false</code> and why chat bubbles use <code>IntrinsicWidth</code>). The app compiles into a release APK and runs.</td>
+<td><em>Inspection:</em> a search for to-do markers, <code>XXX</code>, "Lorem" and <code>UnimplementedError</code> finds nothing in the Dart files of <code>lib/</code> and <code>test/</code> or in <code>assets/mock_data.json</code>. <em>Tools:</em> <code>flutter analyze</code> reports no issues; <code>flutter test</code> passes 23 of 23 tests. Two template comments in a Gradle file are explained below.</td></tr>
+<tr><td>R14</td>
+<td>A professional, decent-looking UI.</td>
+<td>One coherent theme in <code>main.dart</code> (cards, inputs, chips, navigation bar, SnackBars), bundled Poppins typography, coloured initials avatars, category pills, empty states for empty lists, tooltips on icon-only buttons and a dark theme.</td>
+<td><em>Tests:</em> the 320 dp overflow sweep in both themes, the chip colour tests and the stat-card height test. Judging looks is partly subjective; the User Manual shows every screen (see <a href="#m-home">Home</a>). The findings of the independent code review were addressed (see <a href="#t-qa">Quality assurance</a>).</td></tr>
+</tbody></table>
+
+<h2>Nuances worth knowing</h2>
+<p>The requirements are met, but a careful reader will notice the following details.</p>
+<ul>
+<li><strong>What <code>skill_card.dart</code> contains.</strong> The brief's layout names <code>lib/widgets/skill_card.dart</code>, and the file holds more than one card: <code>SkillCard</code> (Home), <code>PeerCard</code> (Explore) and the helpers that several screens share, namely <code>InitialsAvatar</code>, <code>categoryIcon()</code>, <code>weighted()</code> and <code>showSwapFeedback()</code>. No further file was added under <code>lib/</code>.</li>
+<li><strong>Where the Swaps tab lives.</strong> It is implemented in <code>lib/screens/chat_screen.dart</code>: <code>ChatScreen</code> is the Swaps tab with its <code>TabBar</code>, and <code>ChatDetailScreen</code> in the same file is the conversation screen.</li>
+<li><strong>Form labels.</strong> The Post form reads <span class="ui">Skill I can teach</span>, <span class="ui">Category</span>, <span class="ui">Skill I want to learn</span> and <span class="ui">Area / Location</span>. This follows the brief with small differences in capitalisation and in the area label, and it adds one optional description field.</li>
+<li><strong>Search breadth.</strong> The brief asks for search by skill or area; <code>AppState.searchPeers</code> also matches the peer's name and the skills a peer wants to learn.</li>
+<li><strong>Interface text is not mock data.</strong> Labels, hints, validation messages and SnackBar texts are written in Dart because they are part of the interface; all people, posts, requests, chat messages and generated sentences come from the JSON file. A few values are created at run time: ids with the prefixes <code>new_</code>, <code>out_</code> and <code>chat_</code>, the label "Just now" and the clock time of new chat messages. A few hints in the search box and the Post form contain sample words (for example "e.g. Koramangala" and "e.g. Flutter app development").</li>
+<li><strong>Sent requests.</strong> R10 does not ask for peers to answer requests, and they never do: a sent request stays under <span class="ui">Sent</span> until the user cancels it. This is an accepted limitation (see <a href="#t-limits">Limitations</a>).</li>
+<li><strong>Two template comments in Gradle.</strong> The Flutter-generated file <code>android/app/build.gradle.kts</code> still contains two to-do comments from the template. One invites the developer to specify an application id (it is already <code>com.skillswap.skillswap</code>); the other asks for a release signing configuration (the release build is signed with the debug key, which is fine for sideloading but not for the Play Store). They are leftover template comments, not missing code.</li>
+<li><strong>The deprecated material import.</strong> Flutter 3.50.3 marks <code>package:flutter/material.dart</code> as deprecated. The project keeps the import on purpose, because the replacement package would break R4, and <code>analysis_options.yaml</code> tells the analyzer to ignore the notice. The details and the trade-off are in <a href="#t-stack">Technology stack and dependencies</a>.</li>
+</ul>
+
+<h2>Summary</h2>
+<div class="callout note"><strong>Result.</strong> All fourteen requirements are met. The differences from the brief's wording are small and listed above: the shared widgets share one file, the Post form has one extra optional field, and two template comments remain in a Gradle file. The only deliberate departure from tooling advice is the kept <code>package:flutter/material.dart</code> import, which protects R4.</div>
+</section>
+<section class="chapter" id="t-stack">
+<h1>Technology stack and dependencies</h1>
+<p class="lead">SkillSwap is a Flutter app written in Dart. Besides the Flutter SDK it asks for exactly two packages, <code>provider</code> for state and <code>google_fonts</code> for typography, and it bundles its fonts so that it never needs the network.</p>
+
+<h2>Toolchain</h2>
+<p>The table lists the tools used to build the delivered APK. Most Android-side values are chosen by the Flutter tooling; the last column names the file that records or selects each one.</p>
+<table class="spec compact"><caption>Toolchain used for SkillSwap 1.0.0</caption>
+<thead><tr><th>Component</th><th>Version</th><th>Where it is recorded or selected</th></tr></thead>
+<tbody>
+<tr><td>Flutter</td><td>3.50.3, stable channel</td><td>The installed SDK; <code>.metadata</code> records the stable channel</td></tr>
+<tr><td>Dart</td><td>3.14.3</td><td>Bundled with Flutter; <code>pubspec.yaml</code> requires <code>sdk: ^3.9.0</code></td></tr>
+<tr><td>JDK</td><td>25</td><td>The JetBrains Runtime that comes with Android Studio; it runs Gradle. The code itself is compiled for Java 17 (<code>android/app/build.gradle.kts</code>)</td></tr>
+<tr><td>Gradle</td><td>9.5.0</td><td><code>android/gradle/wrapper/gradle-wrapper.properties</code></td></tr>
+<tr><td>Android Gradle Plugin</td><td>9.3.1</td><td><code>android/settings.gradle.kts</code></td></tr>
+<tr><td>Kotlin</td><td>2.4.20</td><td><code>android/settings.gradle.kts</code>; the only Kotlin source file is <code>MainActivity.kt</code></td></tr>
+<tr><td>Android NDK</td><td>28.2.13676358</td><td>Selected by Flutter (<code>ndkVersion = flutter.ndkVersion</code>) and installed automatically on the first Android build (about 750 MB)</td></tr>
+<tr><td>Android build-tools</td><td>36.0.0</td><td>The default of Android Gradle Plugin 9.3.1 (no <code>buildToolsVersion</code> is set); the SDK also holds 36.1.0 and 37.0.0, which this build did not use</td></tr>
+<tr><td>Android API levels</td><td>minSdk 24 (Android 7.0), compileSdk 36, targetSdk 36</td><td><code>android/app/build.gradle.kts</code>, which takes them from the Flutter Gradle plugin (<code>flutter.minSdkVersion</code> and so on)</td></tr>
+</tbody></table>
+<p>The version name <code>1.0.0</code> and the version code <code>1</code> both come from the line <code>version: 1.0.0+1</code> in <code>pubspec.yaml</code>. The lock file <code>pubspec.lock</code> records the SDK range of the resolved package set as Dart <code>&gt;=3.13.0 &lt;4.0.0</code> and Flutter <code>&gt;=3.38.4</code>.</p>
+
+<h2>Packages</h2>
+<p>The project asks for two runtime packages. <code>flutter_test</code>, which ships with the Flutter SDK, is the only development dependency.</p>
+<table class="spec compact"><caption>Direct dependencies</caption>
+<thead><tr><th>Package</th><th>Constraint</th><th>Resolved</th><th>Why it is used</th></tr></thead>
+<tbody>
+<tr><td><code>provider</code></td><td><code>^6.1.2</code></td><td>6.1.6</td><td>The only state-management tool. <code>ChangeNotifierProvider</code> exposes <code>AppState</code>; widgets use <code>context.watch</code>, <code>context.read</code> and <code>context.select</code>.</td></tr>
+<tr><td><code>google_fonts</code></td><td><code>^6.2.1</code></td><td>6.3.3</td><td>The Poppins typeface through <code>GoogleFonts.poppins</code> and <code>GoogleFonts.poppinsTextTheme</code>. The font files come from the app's own assets; downloading is switched off.</td></tr>
+<tr><td><code>flutter</code></td><td>SDK</td><td>SDK</td><td>Widgets, Material 3 components and <code>rootBundle</code>.</td></tr>
+<tr><td><code>flutter_test</code> (dev)</td><td>SDK</td><td>SDK</td><td>The widget tests in <code>test/widget_test.dart</code>.</td></tr>
+</tbody></table>
+<p>The whole <code>pubspec.yaml</code> is short enough to show in full:</p>
+<pre class="code">name: skillswap
+description: "SkillSwap - a hyper-local, offline skill-barter app for students."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  provider: ^6.1.2
+  google_fonts: ^6.2.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/mock_data.json
+    # Poppins is bundled so the app never needs the network for fonts.
+    - assets/google_fonts/</pre>
+<p>Two packages do not mean two entries in the lock file. <code>google_fonts</code> itself depends on <code>http</code>, <code>crypto</code> and <code>path_provider</code>, and <code>provider</code> depends on <code>collection</code> and <code>nested</code>. Together with what Flutter and <code>flutter_test</code> need in turn, <code>pubspec.lock</code> lists 55 packages: 4 direct entries (<code>flutter</code>, <code>flutter_test</code>, <code>provider</code>, <code>google_fonts</code>) and 51 transitive ones. The project itself requests none of them.</p>
+
+<h2>Fonts that never touch the network</h2>
+<p>Poppins is the only typeface. By default <code>google_fonts</code> downloads a font the first time it is used, which would need the network. SkillSwap prevents that in five ways.</p>
+<ol class="steps">
+<li><strong>Bundled files.</strong> The folder <code>assets/google_fonts/</code> holds <code>Poppins-Regular.ttf</code>, <code>Poppins-Medium.ttf</code>, <code>Poppins-SemiBold.ttf</code> and <code>Poppins-Bold.ttf</code> (roughly 150 to 160 KB each), and <code>pubspec.yaml</code> lists the folder under <code>assets:</code>.</li>
+<li><strong>Fetching disabled.</strong> <code>main()</code> sets <code>GoogleFonts.config.allowRuntimeFetching = false</code>.</li>
+<li><strong>Lookup order.</strong> For every requested font, <code>google_fonts</code> looks first in the app's assets (it matches the file name, for example <code>Poppins-SemiBold</code>, against the asset manifest), then in a cache on the device, and only then on the network. With fetching disabled the network step becomes an error report, so a missing font file would be noticed instead of silently downloaded.</li>
+<li><strong>Pre-warming.</strong> Before <code>runApp</code>, <code>main()</code> requests Poppins in the weights 400, 500, 600 and 700 and waits for <code>GoogleFonts.pendingFonts()</code>. The very first frame is therefore already drawn in Poppins, without a flash of a fallback font.</li>
+<li><strong>Real weights.</strong> The helper <code>weighted()</code> in <code>lib/widgets/skill_card.dart</code> asks <code>google_fonts</code> for an exact weight, so SemiBold and Bold text uses the bundled files instead of a synthetic bold.</li>
+</ol>
+<p>Steps 2 and 4 are these lines of <code>lib/main.dart</code>:</p>
+<pre class="code">  // Fonts are bundled in assets/google_fonts, so never hit the network.
+  GoogleFonts.config.allowRuntimeFetching = false;
+  // Request every weight the UI uses and wait until the bundled files are
+  // loaded, so the very first frame is already drawn in Poppins.
+  for (final weight in const [
+    FontWeight.w400,
+    FontWeight.w500,
+    FontWeight.w600,
+    FontWeight.w700,
+  ]) {
+    GoogleFonts.poppins(fontWeight: weight);
+  }
+  await GoogleFonts.pendingFonts();</pre>
+<p>The test helper <code>pumpApp</code> does the same (fetching off, <code>pendingFonts</code> awaited), so the widget tests measure text with the real font.</p>
+
+<h2>Why the app has no internet permission</h2>
+<p>An Android app can use the network only if its manifest declares the <code>INTERNET</code> permission. SkillSwap's release build does not, so offline operation is enforced by the operating system and not only by the code.</p>
+<div class="keep">
+<table class="spec compact"><caption>Where the INTERNET permission is and is not declared</caption>
+<thead><tr><th>Manifest</th><th>Declares INTERNET</th><th>Applies to</th></tr></thead>
+<tbody>
+<tr><td><code>android/app/src/main/AndroidManifest.xml</code></td><td>No</td><td>All build types</td></tr>
+<tr><td><code>android/app/src/debug/AndroidManifest.xml</code></td><td>Yes</td><td>Debug builds only</td></tr>
+<tr><td><code>android/app/src/profile/AndroidManifest.xml</code></td><td>Yes</td><td>Profile builds only</td></tr>
+<tr><td>Release APK (merged manifest)</td><td>No</td><td>The APK that users install</td></tr>
+</tbody></table>
+</div>
+<p>The debug and profile manifests declare the permission because, as their comments say, the Flutter tool needs it to talk to a running app for hot reload and breakpoints. Android merges those two files only into debug and profile builds. The release APK lists a single permission, <code>com.skillswap.skillswap.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION</code>, an internal AndroidX permission named after the app's own package; it has nothing to do with network access.</p>
+<p>The package <code>http</code> is part of the build only because <code>google_fonts</code> depends on it. In the package source, the network step of the font lookup runs only when a font is missing from the assets and fetching is allowed; neither is the case here.</p>
+
+<h2>The deprecated material import</h2>
+<p>Every Dart file in <code>lib/</code> imports <code>package:flutter/material.dart</code>. In the Flutter 3.50.3 SDK used for this project, that library carries a deprecation notice: <code>Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre.</code> The replacement, <code>material_ui</code>, is a separate package. Adding it would break requirement R4 (only <code>provider</code> and <code>google_fonts</code>), so the project keeps the import and tells the analyzer to ignore this kind of notice. The relevant part of <code>analysis_options.yaml</code> is:</p>
+<pre class="code">analyzer:
+  exclude:
+    - build/**
+    - android/**
+  errors:
+    # We deliberately import package:flutter/material.dart (works on every
+    # Flutter version) instead of adding an extra material_ui dependency.
+    deprecated_member_use: ignore</pre>
+<p>With this setting <code>flutter analyze</code> reports no issues. The same file also lists ten lint rules directly (for example <code>prefer_const_constructors</code> and <code>avoid_print</code>), which is why no lint package such as <code>flutter_lints</code> is needed.</p>
+<div class="callout warn"><strong>Maintenance note.</strong> The ignore setting is project-wide, so it also hides any other deprecation that a future Flutter upgrade introduces. After upgrading Flutter, remove the line temporarily, run <code>flutter analyze</code> and read the report. If the import ever has to go, the documented replacement is <code>package:material_ui/material_ui.dart</code>, added as a new dependency.</div>
+
+<h2>Why Flutter and provider</h2>
+<h3>Flutter</h3>
+<ul>
+<li>The Material 3 components the design needs (<code>NavigationBar</code>, <code>FilterChip</code>, <code>TabBar</code>, <code>SnackBar</code>, <code>Badge</code>) ship with the SDK, so no UI library is needed.</li>
+<li><code>flutter_test</code> runs the real widget tree against the real assets, so whole user flows can be covered by the 23 widget tests.</li>
+<li>Release builds compile the Dart code ahead of time to native code; the APK contains a <code>libapp.so</code> for each of its three ABIs.</li>
+<li>The Dart code uses no Android-specific API. Only the <code>android/</code> host project is platform specific.</li>
+</ul>
+<h3>provider</h3>
+<ul>
+<li>It is a thin layer over <code>InheritedWidget</code>; the package describes itself as "A wrapper around InheritedWidget to make them easier to use and more reusable". <code>ChangeNotifier</code> is part of Flutter itself, so the pattern needs no extra concepts.</li>
+<li><code>ChangeNotifierProvider</code> creates the <code>AppState</code>, rebuilds its dependents when <code>notifyListeners()</code> is called and disposes it when it leaves the widget tree.</li>
+<li>Its own dependencies are only <code>collection</code> and <code>nested</code>.</li>
+<li>The API is three calls (<code>watch</code>, <code>read</code>, <code>select</code>), which keeps the data flow easy to explain and to test: the tests simply hand a real <code>AppState</code> to <code>ChangeNotifierProvider&lt;AppState&gt;.value</code>.</li>
+</ul>
+</section>
+<section class="chapter" id="t-arch">
+<h1>Architecture</h1>
+<p class="lead">SkillSwap is a small layered app. One JSON file feeds one <code>AppState</code>, <code>provider</code> hands that state to the widget tree, and the screens only display it and call its methods.</p>
+
+<h2>Layers</h2>
+<p>The project is organised in layers, listed in the table from the bottom up. Imports point in one direction only, so there are no cycles: <code>models.dart</code> imports nothing from the app, and <code>app_state.dart</code> imports only <code>models.dart</code>.</p>
+<div class="keep">
+<table class="spec compact"><caption>Layers and what each may import</caption>
+<thead><tr><th>Layer</th><th>Files</th><th>Imports from the app</th></tr></thead>
+<tbody>
+<tr><td>Data</td><td><code>assets/mock_data.json</code></td><td>None (a bundled asset, not code)</td></tr>
+<tr><td>Models</td><td><code>lib/models/models.dart</code></td><td>Nothing</td></tr>
+<tr><td>State</td><td><code>lib/state/app_state.dart</code></td><td><code>models.dart</code></td></tr>
+<tr><td>Shared widgets</td><td><code>lib/widgets/skill_card.dart</code></td><td><code>models.dart</code>, <code>app_state.dart</code></td></tr>
+<tr><td>Screens</td><td><code>lib/screens/*.dart</code> (five files)</td><td><code>app_state.dart</code> and <code>skill_card.dart</code>; the feed and chat screens also <code>models.dart</code></td></tr>
+<tr><td>Entry point</td><td><code>lib/main.dart</code></td><td>The five screens and <code>app_state.dart</code></td></tr>
+</tbody></table>
+</div>
+<div class="keep">
+<figure class="fig">
+<svg class="diagram" viewBox="0 0 720 380" role="img" aria-label="Layered architecture of SkillSwap. The JSON asset feeds AppState, ChangeNotifierProvider hands AppState to the screens and widgets, and the model classes are used by every layer.">
+<defs>
+<marker id="arrow-layers" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5F5B73"/></marker>
+</defs>
+<rect x="30" y="24" width="420" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="240" y="47" text-anchor="middle" font-size="13" font-weight="600" fill="#2B2A3A">Screens and widgets</text>
+<text x="240" y="67" text-anchor="middle" font-size="13" fill="#2B2A3A">Home, Explore, Post, Swaps, Profile and the chat</text>
+<rect x="30" y="116" width="420" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="240" y="139" text-anchor="middle" font-size="13" font-weight="600" fill="#2B2A3A">ChangeNotifierProvider</text>
+<text x="240" y="159" text-anchor="middle" font-size="13" fill="#2B2A3A">provider package, placed above MaterialApp</text>
+<rect x="30" y="208" width="420" height="56" rx="10" fill="#5B5BD6" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="240" y="231" text-anchor="middle" font-size="13" font-weight="600" fill="#FFFFFF">AppState</text>
+<text x="240" y="251" text-anchor="middle" font-size="13" fill="#FFFFFF">the only ChangeNotifier: all state and logic</text>
+<rect x="30" y="300" width="420" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="240" y="323" text-anchor="middle" font-size="13" font-weight="600" fill="#2B2A3A">assets/mock_data.json</text>
+<text x="240" y="343" text-anchor="middle" font-size="13" fill="#2B2A3A">users, posts, requests, chats, templates</text>
+<path d="M240,300 V267" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-layers)"/>
+<path d="M240,208 V175" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-layers)"/>
+<path d="M240,116 V83" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-layers)"/>
+<text x="256" y="287" font-size="13" fill="#2B2A3A">read once with rootBundle</text>
+<text x="256" y="195" font-size="13" fill="#2B2A3A">listens to notifyListeners()</text>
+<text x="256" y="103" font-size="13" fill="#2B2A3A">context.watch / select / read</text>
+<rect x="500" y="24" width="190" height="332" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="595" y="52" text-anchor="middle" font-size="13" font-weight="600" fill="#2B2A3A">models.dart</text>
+<text x="595" y="72" text-anchor="middle" font-size="13" fill="#2B2A3A">plain Dart classes</text>
+<text x="595" y="116" text-anchor="middle" font-size="13" fill="#2B2A3A">Peer</text>
+<text x="595" y="140" text-anchor="middle" font-size="13" fill="#2B2A3A">UserProfile</text>
+<text x="595" y="164" text-anchor="middle" font-size="13" fill="#2B2A3A">SkillPost</text>
+<text x="595" y="188" text-anchor="middle" font-size="13" fill="#2B2A3A">SwapRequest</text>
+<text x="595" y="212" text-anchor="middle" font-size="13" fill="#2B2A3A">ChatThread</text>
+<text x="595" y="236" text-anchor="middle" font-size="13" fill="#2B2A3A">ChatMessage</text>
+<text x="595" y="296" text-anchor="middle" font-size="13" fill="#2B2A3A">used by every layer</text>
+<path d="M450,52 H500" fill="none" stroke="#5F5B73" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M450,144 H500" fill="none" stroke="#5F5B73" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M450,236 H500" fill="none" stroke="#5F5B73" stroke-width="1.4" stroke-dasharray="5 4"/>
+<path d="M450,328 H500" fill="none" stroke="#5F5B73" stroke-width="1.4" stroke-dasharray="5 4"/>
+</svg>
+<figcaption>Layered architecture. Solid arrows show how data reaches the screen; dashed lines show that every layer uses the model classes.</figcaption>
+</figure>
+</div>
+<p>Read the figure from the bottom. <code>AppState.load()</code> reads the JSON once and builds the model objects. <code>ChangeNotifierProvider</code> makes the single <code>AppState</code> available to the whole widget tree, and the screens read from it and call its methods. The model classes (<code>Peer</code>, <code>UserProfile</code>, <code>SkillPost</code>, <code>SwapRequest</code>, <code>ChatThread</code>, <code>ChatMessage</code>) are plain Dart classes; see <a href="#t-models">Domain models</a>. The full list of <code>AppState</code> members is in <a href="#t-state">State management</a>.</p>
+
+<h2>Data flow</h2>
+<p>Data moves in one direction. Widgets never change the data themselves: they call a method on <code>AppState</code>, which changes the data and announces the change with <code>notifyListeners()</code>, and every widget that depends on <code>AppState</code> rebuilds.</p>
+<div class="keep">
+<figure class="fig">
+<svg class="diagram" viewBox="0 0 720 190" role="img" aria-label="Unidirectional data flow: a user event calls an AppState method, which calls notifyListeners; the widgets rebuild and the user sees the new state.">
+<defs>
+<marker id="arrow-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5F5B73"/></marker>
+</defs>
+<rect x="20" y="24" width="140" height="60" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="90" y="50" text-anchor="middle" font-size="13" font-weight="600" fill="#2B2A3A">User event</text>
+<text x="90" y="70" text-anchor="middle" font-size="13" fill="#2B2A3A">tap or type</text>
+<rect x="200" y="24" width="140" height="60" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="270" y="50" text-anchor="middle" font-size="13" font-weight="600" fill="#2B2A3A">AppState method</text>
+<text x="270" y="70" text-anchor="middle" font-size="13" fill="#2B2A3A">toggleLike()</text>
+<rect x="380" y="24" width="140" height="60" rx="10" fill="#5B5BD6" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="450" y="50" text-anchor="middle" font-size="13" font-weight="600" fill="#FFFFFF">notifyListeners()</text>
+<text x="450" y="70" text-anchor="middle" font-size="13" fill="#FFFFFF">inside AppState</text>
+<rect x="560" y="24" width="140" height="60" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="630" y="50" text-anchor="middle" font-size="13" font-weight="600" fill="#2B2A3A">Widgets rebuild</text>
+<text x="630" y="70" text-anchor="middle" font-size="13" fill="#2B2A3A">context.watch</text>
+<path d="M160,54 H197" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-flow)"/>
+<path d="M340,54 H377" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-flow)"/>
+<path d="M520,54 H557" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-flow)"/>
+<path d="M630,86 V136 H90 V88" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-flow)"/>
+<text x="360" y="160" text-anchor="middle" font-size="13" fill="#2B2A3A">the user sees the new state and can act again</text>
+</svg>
+<figcaption>Unidirectional data flow. Widgets call <code>AppState</code>; <code>AppState</code> announces every change.</figcaption>
+</figure>
+</div>
+<p>Example: tapping the heart on a card calls <code>AppState.toggleLike(post)</code>. The method flips <code>post.liked</code>, changes <code>post.likes</code> by one and calls <code>notifyListeners()</code>. <code>FeedScreen</code> watches the state, so it rebuilds, and the new <code>SkillCard</code> widgets draw the filled heart and the new count.</p>
+<p><code>AppState</code> never shows anything itself. Methods that need user feedback return a value, and the widget decides what to show: <code>requestSwap</code> returns a <code>SwapStart</code> value that <code>showSwapFeedback</code> turns into the right SnackBar, and <code>acceptRequest</code> returns the <code>ChatThread</code>, which the Swaps screen uses to switch to <span class="ui">Messages</span> and offer to open the chat.</p>
+
+<h2>How provider is wired</h2>
+<p><code>main()</code> wraps the whole app in one <code>ChangeNotifierProvider</code>:</p>
+<pre class="code">  runApp(
+    ChangeNotifierProvider(
+      // The JSON is loaded exactly once, here.
+      create: (_) => AppState()..load(),
+      child: const SkillSwapApp(),
+    ),
+  );</pre>
+<p>The provider sits above <code>MaterialApp</code>, because <code>SkillSwapApp</code>, the widget that builds the <code>MaterialApp</code>, is its child. Everything below it, including screens pushed with <code>Navigator</code> such as the chat conversation, reaches the same <code>AppState</code>. The <code>create</code> callback runs when the state is first read (provider creates values lazily by default), which happens during the first build of <code>SkillSwapApp</code>.</p>
+<table class="spec compact"><caption>How widgets access AppState</caption>
+<thead><tr><th>Access</th><th>Behaviour</th><th>Used in</th></tr></thead>
+<tbody>
+<tr><td><code>context.select&lt;AppState, ThemeMode&gt;</code></td><td>Rebuilds only when the selected value changes</td><td><code>SkillSwapApp.build</code> (the theme mode)</td></tr>
+<tr><td><code>context.watch&lt;AppState&gt;()</code></td><td>Rebuilds on every <code>notifyListeners()</code></td><td><code>RootShell</code>, <code>_FeedScreenState</code>, <code>_ExploreScreenState</code>, <code>ProfileScreen</code>, <code>_ChatScreenState</code>, <code>_RequestsTab</code>, <code>_MessagesTab</code>, <code>_ChatDetailScreenState</code>, <code>PeerCard</code></td></tr>
+<tr><td><code>context.read&lt;AppState&gt;()</code></td><td>Reads without subscribing; used to call methods</td><td><code>SkillCard</code>, <code>showSwapFeedback</code>, <code>_IncomingCard</code>, <code>_SentCard</code>, <code>_PostScreenState</code>, <code>_FeedScreenState._showSaved</code>, <code>_ChatDetailScreenState._send</code></td></tr>
+</tbody></table>
+<p><code>SkillCard</code> uses <code>context.read</code> although it displays state such as the heart and the Requested button. Its parent <code>FeedScreen</code> watches the state and rebuilds the card list, so every card is rebuilt with fresh data.</p>
+
+<h2>Navigation</h2>
+<p><code>RootShell</code> in <code>lib/main.dart</code> is the root screen. It shows an <code>IndexedStack</code> of the five tab screens above a <code>NavigationBar</code> with five destinations; <code>AppState.tabIndex</code> decides which tab is visible.</p>
+<div class="keep">
+<table class="spec compact"><caption>The five tabs</caption>
+<thead><tr><th>Index</th><th>Label</th><th>Screen widget</th><th>File</th></tr></thead>
+<tbody>
+<tr><td>0</td><td><span class="ui">Home</span></td><td><code>FeedScreen</code></td><td><code>lib/screens/feed_screen.dart</code></td></tr>
+<tr><td>1</td><td><span class="ui">Explore</span></td><td><code>ExploreScreen</code></td><td><code>lib/screens/explore_screen.dart</code></td></tr>
+<tr><td>2</td><td><span class="ui">Post</span></td><td><code>PostScreen</code></td><td><code>lib/screens/post_screen.dart</code></td></tr>
+<tr><td>3</td><td><span class="ui">Swaps</span></td><td><code>ChatScreen</code></td><td><code>lib/screens/chat_screen.dart</code></td></tr>
+<tr><td>4</td><td><span class="ui">Profile</span></td><td><code>ProfileScreen</code></td><td><code>lib/screens/profile_screen.dart</code></td></tr>
+</tbody></table>
+</div>
+<ul>
+<li><strong>All five tabs stay mounted.</strong> <code>IndexedStack</code> shows one child but keeps the others in the widget tree, so scroll positions, the search text, a half-filled form and the selected Swaps sub-tab survive a tab change. The price is that all five screens are built as soon as the data has loaded and that the ones watching <code>AppState</code> also rebuild while hidden; the data set is small (18 peers, 12 posts), so this cost was accepted.</li>
+<li><strong>Back button.</strong> A <code>PopScope</code> lets the Android back button return to <span class="ui">Home</span> first, and only from there leave the app.</li>
+<li><strong>Badge.</strong> The <span class="ui">Swaps</span> destination carries a <code>Badge</code> with the number of received requests (<code>incomingRequests.length</code>); it disappears at zero.</li>
+<li><strong>Keyboard.</strong> <code>RootShell</code> removes the <code>NavigationBar</code> while the on-screen keyboard is open (<code>MediaQuery.viewInsetsOf(context).bottom &gt; 0</code>), so forms get the full height.</li>
+<li><strong>Loading state.</strong> Until <code>AppState.loaded</code> is true, <code>RootShell</code> shows a centred progress indicator instead of the tabs.</li>
+<li><strong>One pushed route.</strong> The chat conversation, <code>ChatDetailScreen</code>, is pushed with <code>Navigator.of(context).push(MaterialPageRoute(...))</code> from the Messages list and from the OPEN action of a SnackBar. It covers the shell, including the bar, and the back button simply closes it. There are no named routes and no routing package.</li>
+</ul>
+<p>The back-button rule is this code in <code>RootShell.build</code>:</p>
+<pre class="code">    return PopScope(
+      canPop: state.tabIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) state.setTab(0);
+      },
+      child: _buildScaffold(state, pending, keyboardOpen),
+    );</pre>
+
+<h2>Cross-tab commands</h2>
+<p>Some actions on one tab must steer another. All of them go through <code>AppState</code>, so the tabs never need to know about each other.</p>
+<table class="spec compact"><caption>Members of AppState that control tabs</caption>
+<thead><tr><th>Member</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>tabIndex</code></td><td>The selected tab: 0 Home, 1 Explore, 2 Post, 3 Swaps, 4 Profile.</td></tr>
+<tr><td><code>setTab(int)</code></td><td>Selects a tab. Called by the <code>NavigationBar</code> and by the back-button rule.</td></tr>
+<tr><td><code>swapsFocus</code></td><td>A <code>SwapsFocus</code> value (<code>requests</code>, <code>sent</code> or <code>messages</code>) naming the part of the Swaps tab to bring forward.</td></tr>
+<tr><td><code>swapsFocusTicket</code></td><td>A counter that every command increases, so that each command is applied exactly once.</td></tr>
+<tr><td><code>openSwaps(SwapsFocus)</code></td><td>Sets the focus, increases the ticket, selects tab 3 and notifies listeners.</td></tr>
+<tr><td><code>addPost(...)</code></td><td>Besides inserting the post, resets the category filter to All and selects tab 0, so the Post tab sends the user to the feed.</td></tr>
+</tbody></table>
+<p><code>showSwapFeedback</code> offers three SnackBar actions that call <code>openSwaps</code>: <span class="ui">VIEW</span> with <code>SwapsFocus.sent</code>, <span class="ui">REVIEW</span> with <code>SwapsFocus.requests</code> and <span class="ui">CHAT</span> with <code>SwapsFocus.messages</code>. The first method below belongs to <code>AppState</code>, the second to <code>_ChatScreenState</code>:</p>
+<pre class="code">  /// Jumps to the Swaps tab and brings the requested section to the front.
+  void openSwaps(SwapsFocus focus) {
+    swapsFocus = focus;
+    swapsFocusTicket++;
+    tabIndex = 3;
+    notifyListeners();
+  }
+
+  /// Reacts once to AppState.openSwaps() (SnackBar VIEW / REVIEW / CHAT).
+  void _handleFocusRequest(AppState state) {
+    if (state.swapsFocusTicket == _seenFocusTicket) return;
+    _seenFocusTicket = state.swapsFocusTicket;
+    final focus = state.swapsFocus;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _tabs.index = focus == SwapsFocus.messages ? 1 : 0; // instant switch
+      if (focus == SwapsFocus.sent) _scrollToSent(0);
+    });
+  }</pre>
+<p>The Swaps screen compares the ticket with the last one it has seen each time it builds. A new ticket means a command is waiting: after the frame, the screen switches its <code>TabController</code> to <span class="ui">Messages</span> (index 1) or <span class="ui">Requests</span> (index 0) without animation, and for <code>sent</code> it scrolls to the <span class="ui">Sent</span> header, retrying for a few frames until the Requests list has been built. Because a ticket is used once, ordinary rebuilds do not repeat the command, and a student who later switches sub-tabs by hand is never overridden.</p>
+<p>The Home tab reacts to cross-tab changes as well. <code>FeedScreen</code> remembers the id of its top post and the selected category; when either changes it animates a scrolled-down feed back to the top, so a post published from another tab, or a newly chosen filter, is visible at once.</p>
+
+<h2>Start-up sequence</h2>
+<ol class="steps">
+<li><code>main()</code> calls <code>WidgetsFlutterBinding.ensureInitialized()</code>.</li>
+<li>It sets <code>GoogleFonts.config.allowRuntimeFetching = false</code>, requests Poppins in the weights 400, 500, 600 and 700 and awaits <code>GoogleFonts.pendingFonts()</code>, so the bundled fonts are ready before the first frame.</li>
+<li><code>runApp</code> starts the app with <code>ChangeNotifierProvider(create: (_) =&gt; AppState()..load(), child: const SkillSwapApp())</code>.</li>
+<li>The first build of <code>SkillSwapApp</code> reads the provider, which creates the <code>AppState</code> and starts <code>load()</code>. <code>MaterialApp</code> opens <code>RootShell</code>.</li>
+<li>Until <code>load()</code> has finished, <code>AppState.loaded</code> is false and <code>RootShell</code> shows a centred <code>CircularProgressIndicator</code>.</li>
+<li><code>AppState.load()</code> reads <code>assets/mock_data.json</code> with <code>rootBundle.loadString</code>, decodes it, and builds the model objects: peers first, because posts, requests and chats look up their person by id. It then sets <code>loaded = true</code> and calls <code>notifyListeners()</code>.</li>
+<li><code>RootShell</code> rebuilds and shows the five-tab shell with the <span class="ui">Home</span> tab selected, in the light theme.</li>
+</ol>
+
+<h2>Design decisions</h2>
+<table class="spec compact"><caption>Main design decisions</caption>
+<thead><tr><th>Decision</th><th>Rationale</th><th>Alternative not chosen</th></tr></thead>
+<tbody>
+<tr><td>One <code>AppState</code> for all shared state</td><td>Requirement R3. A single source of truth keeps the Swaps badge, the Profile counters, the Requested buttons and the feed consistent without extra wiring.</td><td>Several notifiers, or BLoC, Riverpod or GetX (excluded by the brief)</td></tr>
+<tr><td><code>IndexedStack</code> for the tabs</td><td>Scroll positions, search text, half-filled forms and the Swaps sub-tab survive a tab change.</td><td>Building only the selected screen, a <code>PageView</code>, or a <code>Navigator</code> per tab</td></tr>
+<tr><td>"Requested" derived from the request list</td><td><code>hasSentRequestTo(peer)</code> searches <code>requests</code>, so cancelling a request anywhere resets every Requested button without extra bookkeeping.</td><td>A flag stored on each post or peer and kept in sync by hand</td></tr>
+<tr><td><code>AppState</code> returns results instead of showing UI</td><td><code>AppState</code> needs no <code>BuildContext</code>, and Home and Explore give identical feedback through <code>showSwapFeedback</code>.</td><td>Passing a <code>BuildContext</code> into <code>AppState</code> to show SnackBars from there</td></tr>
+<tr><td>One-shot <code>swapsFocusTicket</code></td><td>A VIEW, REVIEW or CHAT action steers the Swaps tab once; normal tab switching never re-applies an old command.</td><td>Only switching to the Swaps tab, which leaves the sub-tab as the user last used it</td></tr>
+<tr><td>Sentences in <code>templates</code> of the JSON</td><td>The text the app writes can change without touching Dart (requirement R2).</td><td>String literals in Dart code</td></tr>
+<tr><td>Hand-written <code>fromJson</code> factories</td><td>No code generation and no extra dev dependency (requirement R4).</td><td><code>json_serializable</code> or <code>freezed</code> with <code>build_runner</code></td></tr>
+<tr><td>Fonts bundled with <code>google_fonts</code></td><td>Keeps the <code>GoogleFonts.poppins</code> API and the Poppins look while staying offline.</td><td>Letting <code>google_fonts</code> download fonts at run time, which needs the internet permission</td></tr>
+<tr><td><code>MaterialPageRoute</code> for the chat</td><td>Only one screen is ever pushed, so no named routes or routing package are needed.</td><td>Named routes or a routing package</td></tr>
+<tr><td>Everything in memory</td><td>The brief asks for a frontend-only app, so state resets when the app restarts and every start shows the same demo data.</td><td>A local database or <code>shared_preferences</code>, which would add a dependency (requirement R4)</td></tr>
+<tr><td>Keep the <code>package:flutter/material.dart</code> import</td><td>Respects requirement R4 (no <code>material_ui</code> dependency); see <a href="#t-stack">Technology stack and dependencies</a>.</td><td>Migrating to <code>material_ui</code></td></tr>
+</tbody></table>
+</section>
+<section class="chapter" id="t-structure">
+<h1>Project structure</h1>
+<p class="lead">The project follows the folder layout of the brief: the JSON data file and the bundled fonts in <code>assets/</code>, nine Dart files in <code>lib/</code>, one test file and the Flutter Android host project, which carries a few customisations such as the launcher icon.</p>
+
+<h2>Folder tree</h2>
+<p>The tree shows the files and folders that matter, with the role of each. Generated or machine-specific items (<code>build/</code>, <code>.dart_tool/</code>, <code>.idea/</code>, the <code>.iml</code> files and <code>.flutter-plugins-dependencies</code>) are left out; the project's <code>.gitignore</code> excludes all of them.</p>
+<pre class="code">project root
+|-- pubspec.yaml             package manifest: dependencies, assets, version
+|-- pubspec.lock             resolved package versions
+|-- analysis_options.yaml    analyzer exclusions and ten lint rules
+|-- README.md                overview, build and run instructions
+|-- SkillSwap.apk            copy of the release APK (51,759,586 bytes)
+|-- SkillSwap_Technical_Document_and_User_Manual.pdf   this document
+|-- assets/
+|   |-- mock_data.json       all mock data: users, posts, requests, chats
+|   `-- google_fonts/        bundled Poppins .ttf files (four weights)
+|-- lib/
+|   |-- main.dart            start-up, light and dark themes, RootShell
+|   |-- models/
+|   |   `-- models.dart      Peer, UserProfile, SkillPost, SwapRequest, ...
+|   |-- state/
+|   |   `-- app_state.dart   AppState, the single ChangeNotifier
+|   |-- widgets/
+|   |   `-- skill_card.dart  SkillCard, PeerCard, InitialsAvatar, helpers
+|   `-- screens/
+|       |-- feed_screen.dart       Home
+|       |-- explore_screen.dart    Explore
+|       |-- post_screen.dart       Post
+|       |-- chat_screen.dart       Swaps tab and chat conversation
+|       `-- profile_screen.dart    Profile
+|-- test/
+|   `-- widget_test.dart     23 widget tests
+|-- android/                 Android host project (expanded below)
+`-- docs/
+    |-- screenshots/         the PNG screenshots used in this document
+    |-- parts/               the HTML chapters of this document
+    |-- tools/               Node.js script that builds the PDF
+    |-- fonts/               Poppins files used in the PDF
+    |-- style.css            page layout and typography of the PDF
+    `-- README.md            how to rebuild the PDF</pre>
+<p>The Android host project, expanded:</p>
+<pre class="code">android/
+|-- settings.gradle.kts       plugin versions (AGP 9.3.1, Kotlin 2.4.20)
+|-- build.gradle.kts          repositories; build output goes to root build/
+|-- gradle.properties         Gradle memory settings, AndroidX flag
+|-- gradle/wrapper/           Gradle 9.5.0 wrapper
+|-- local.properties          created per machine (SDK paths, build mode, version)
+`-- app/
+    |-- build.gradle.kts      applicationId, SDK levels, Java 17, signing
+    `-- src/
+        |-- main/
+        |   |-- AndroidManifest.xml     label "SkillSwap", launcher activity
+        |   |-- kotlin/com/skillswap/skillswap/MainActivity.kt
+        |   |-- java/io/flutter/plugins/GeneratedPluginRegistrant.java
+        |   `-- res/
+        |       |-- mipmap-anydpi-v26/ic_launcher.xml    adaptive icon
+        |       |-- mipmap-*dpi/ic_launcher.png          five legacy icons
+        |       |-- drawable/ic_launcher_background.xml  gradient layer
+        |       |-- drawable/ic_launcher_foreground.xml  arrows layer
+        |       |-- drawable/launch_background.xml       launch window
+        |       |-- drawable-v21/launch_background.xml   launch window (API 21+)
+        |       `-- values/styles.xml, colors.xml        launch themes, colour
+        |-- debug/AndroidManifest.xml     INTERNET, development only
+        `-- profile/AndroidManifest.xml   INTERNET, development only</pre>
+<p><code>GeneratedPluginRegistrant.java</code> is written by the Flutter tool (its header says "Generated file. Do not edit.") and is listed in <code>android/.gitignore</code>.</p>
+
+<h2>File responsibilities</h2>
+<p>Each source file has one clear job. The <em>Lines</em> column counts non-blank lines, comments included.</p>
+<table class="spec compact"><caption>Source files, their roles and sizes</caption>
+<thead><tr><th>File</th><th>Role</th><th>Main types and functions</th><th>Lines</th></tr></thead>
+<tbody>
+<tr><td><code>lib/main.dart</code></td><td>Entry point: font set-up, both themes, the tab shell</td><td><code>main</code>, <code>_buildTheme</code>, <code>SkillSwapApp</code>, <code>RootShell</code></td><td>197</td></tr>
+<tr><td><code>lib/models/models.dart</code></td><td>Plain data classes built from the JSON</td><td><code>Peer</code>, <code>UserProfile</code>, <code>SkillPost</code>, <code>SwapRequest</code>, <code>RequestDirection</code>, <code>ChatMessage</code>, <code>ChatThread</code>, <code>colorFromHex</code>, <code>initialsOf</code></td><td>232</td></tr>
+<tr><td><code>lib/state/app_state.dart</code></td><td>All shared state and app logic</td><td><code>AppState</code>, <code>SwapStart</code>, <code>SwapsFocus</code></td><td>320</td></tr>
+<tr><td><code>lib/widgets/skill_card.dart</code></td><td>Cards and helpers shared by several screens</td><td><code>SkillCard</code>, <code>PeerCard</code>, <code>InitialsAvatar</code>, <code>weighted</code>, <code>categoryIcon</code>, <code>showSwapFeedback</code></td><td>482</td></tr>
+<tr><td><code>lib/screens/feed_screen.dart</code></td><td>Home: header, filter chips, feed, saved-posts sheet</td><td><code>FeedScreen</code></td><td>169</td></tr>
+<tr><td><code>lib/screens/explore_screen.dart</code></td><td>Explore: search box and peer list</td><td><code>ExploreScreen</code></td><td>111</td></tr>
+<tr><td><code>lib/screens/post_screen.dart</code></td><td>Post: validated form</td><td><code>PostScreen</code></td><td>171</td></tr>
+<tr><td><code>lib/screens/chat_screen.dart</code></td><td>Swaps tab (Requests and Messages) and the chat conversation</td><td><code>ChatScreen</code>, <code>ChatDetailScreen</code>; private widgets <code>_RequestsTab</code>, <code>_IncomingCard</code>, <code>_SentCard</code>, <code>_SwapSummary</code>, <code>_MessagesTab</code>, <code>_EmptyState</code>, <code>_Bubble</code></td><td>703</td></tr>
+<tr><td><code>lib/screens/profile_screen.dart</code></td><td>Profile: header, stats, skill chips, theme switch</td><td><code>ProfileScreen</code>, <code>_Stat</code></td><td>203</td></tr>
+<tr><td><code>test/widget_test.dart</code></td><td>The 23 widget tests and their helpers</td><td><code>pumpApp</code>, <code>goToTab</code>, <code>showSnack</code>, <code>expireSnackBars</code>, <code>openMessages</code></td><td>443</td></tr>
+<tr><td><code>assets/mock_data.json</code></td><td>All mock data</td><td>Eight top-level keys: <code>categories</code>, <code>currentUser</code>, <code>templates</code>, <code>autoReplies</code>, <code>peers</code>, <code>posts</code>, <code>requests</code>, <code>chats</code></td><td>279</td></tr>
+</tbody></table>
+<p>The nine files in <code>lib/</code> add up to 2,588 non-blank lines (2,784 lines including blank ones). The test file has 504 lines in all.</p>
+
+<h2>Where to make common changes</h2>
+<div class="keep">
+<table class="spec compact"><caption>Where to make common changes</caption>
+<thead><tr><th>To change</th><th>Edit</th></tr></thead>
+<tbody>
+<tr><td>People, posts, requests or chats</td><td><code>assets/mock_data.json</code>. Every <code>userId</code> in a post, request or chat must be the id of an entry in <code>peers</code>, because the loader looks the person up and an unknown id stops loading with an error. A test also requires that no author of a feed post appears in an incoming request or a chat, so that <span class="ui">Request Swap</span> always creates a new request on a fresh feed.</td></tr>
+<tr><td>Sentences the app writes</td><td><code>templates</code> in the JSON. The placeholders are <code>{name}</code>, <code>{skill}</code>, <code>{offered}</code>, <code>{wanted}</code> and <code>{wants}</code>, depending on the template.</td></tr>
+<tr><td>Canned chat replies</td><td><code>autoReplies</code> in the JSON.</td></tr>
+<tr><td>Categories</td><td><code>categories</code> in the JSON. The filter chips and the Post dropdown follow automatically; a new category uses the default icon unless <code>categoryIcon()</code> in <code>skill_card.dart</code> is extended.</td></tr>
+<tr><td>Seed colour, themes, navigation bar style</td><td><code>_seed</code> and <code>_buildTheme</code> in <code>lib/main.dart</code>.</td></tr>
+<tr><td>Shared state or rules</td><td><code>lib/state/app_state.dart</code>.</td></tr>
+<tr><td>Version number</td><td><code>version:</code> in <code>pubspec.yaml</code>; both the version name and the version code are taken from it.</td></tr>
+</tbody></table>
+</div>
+
+<h2>Android-side customisations</h2>
+<p>Most of the <code>android/</code> folder is the standard project that Flutter generates. The table lists the settings in it that shape the installed app, from its name and package id to the launcher icon and the launch screen.</p>
+<table class="spec compact"><caption>Android customisations</caption>
+<thead><tr><th>Area</th><th>Where</th><th>What is set</th></tr></thead>
+<tbody>
+<tr><td>Display name</td><td><code>src/main/AndroidManifest.xml</code></td><td><code>android:label="SkillSwap"</code> and <code>android:icon="@mipmap/ic_launcher"</code> on the application; the launcher activity is <code>.MainActivity</code>.</td></tr>
+<tr><td>Identity</td><td><code>app/build.gradle.kts</code>, <code>MainActivity.kt</code></td><td><code>namespace</code> and <code>applicationId</code> are <code>com.skillswap.skillswap</code>; <code>MainActivity</code> is an empty subclass of <code>FlutterActivity</code>.</td></tr>
+<tr><td>Release signing</td><td><code>app/build.gradle.kts</code></td><td>The release build type uses <code>signingConfigs.getByName("debug")</code>, the Android debug key.</td></tr>
+<tr><td>Adaptive icon</td><td><code>res/mipmap-anydpi-v26/ic_launcher.xml</code></td><td>Three layers: background, foreground and monochrome.</td></tr>
+<tr><td>Icon background</td><td><code>res/drawable/ic_launcher_background.xml</code></td><td>A 108 dp vector filled with a linear gradient from <code>#FF4F46C8</code> (top left) to <code>#FF8E54E9</code> (bottom right).</td></tr>
+<tr><td>Icon foreground and monochrome layer</td><td><code>res/drawable/ic_launcher_foreground.xml</code></td><td>Two opposing white arrows ("swap"), kept inside the 66 dp safe zone. The monochrome layer reuses this drawable; Android 13 and later can use it for themed icons.</td></tr>
+<tr><td>Legacy icons</td><td><code>res/mipmap-mdpi</code> to <code>res/mipmap-xxxhdpi</code></td><td><code>ic_launcher.png</code> at 48, 72, 96, 144 and 192 px. They serve Android 7.x (API 24 and 25), which has no adaptive icons.</td></tr>
+<tr><td>Launch theme</td><td><code>res/values/styles.xml</code>, <code>res/drawable-v21/launch_background.xml</code></td><td><code>LaunchTheme</code> and <code>NormalTheme</code> both extend <code>@android:style/Theme.Light.NoTitleBar</code>, and the launch window shows <code>?android:colorBackground</code>. There is no <code>values-night</code> folder, so no separate dark launch theme is defined. The minimum is API 24, so the <code>drawable-v21</code> variant is the one that is always used.</td></tr>
+<tr><td>Colour resource</td><td><code>res/values/colors.xml</code></td><td>A colour named <code>ic_launcher_background</code> with the value <code>#FF5B5BD6</code>, the same indigo as the Dart seed colour. No file in <code>android/app/src</code> refers to it; the adaptive icon takes its background from the drawable of the same name.</td></tr>
+<tr><td>Gradle memory</td><td><code>gradle.properties</code></td><td><code>org.gradle.jvmargs=-Xmx3G -XX:MaxMetaspaceSize=1G -XX:ReservedCodeCacheSize=256m -XX:+HeapDumpOnOutOfMemoryError</code>, plus <code>android.useAndroidX=true</code> and the template flags <code>android.newDsl=false</code> and <code>android.builtInKotlin=false</code>.</td></tr>
+<tr><td>Permissions</td><td>The three manifests</td><td>None in the main manifest; <code>INTERNET</code> only in the debug and profile manifests (see <a href="#t-stack">Technology stack and dependencies</a>).</td></tr>
+</tbody></table>
+<p>The Profile header card in <code>lib/screens/profile_screen.dart</code> uses the same two colours as the icon background, in the same direction: a <code>LinearGradient</code> from <code>Color(0xFF4F46C8)</code> (top left) to <code>Color(0xFF8E54E9)</code> (bottom right). A code comment calls them fixed brand colours, used instead of theme colours so that the white text keeps strong contrast in both light and dark mode.</p>
+<figure class="shot"><img src="screenshots/16_app_icon.png" alt="The SkillSwap launcher icon: a rounded square with an indigo-to-violet gradient and two white arrows, the upper one pointing right and the lower one pointing left."><figcaption>The launcher icon: an indigo-to-violet gradient with two opposing white arrows.</figcaption></figure>
+</section>
+

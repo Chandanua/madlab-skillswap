@@ -1,0 +1,991 @@
+<section class="chapter" id="t-data">
+<h1>Data layer: mock_data.json</h1>
+<p class="lead">SkillSwap has no backend. Every person, post, request and chat comes from one bundled JSON file that is read once at start-up. This chapter describes how the file is loaded, what each key means and which rules the data obeys.</p>
+
+<h2>Loading the file</h2>
+<p>The file <code>assets/mock_data.json</code> (12,928 bytes) is declared under <code>flutter: assets:</code> in <code>pubspec.yaml</code>, so it is packed into the APK. <code>main()</code> in <code>lib/main.dart</code> creates the only <code>AppState</code> with <code>ChangeNotifierProvider(create: (_) =&gt; AppState()..load())</code>; a comment there states that the JSON is loaded exactly once, in that place. The loading sequence is:</p>
+<ol class="steps">
+<li><code>AppState.load()</code> reads the asset with <code>rootBundle.loadString('assets/mock_data.json')</code>. This is a read from the app's own asset bundle; no network is involved.</li>
+<li><code>json.decode</code> (from <code>dart:convert</code>) turns the text into a <code>Map&lt;String, dynamic&gt;</code>.</li>
+<li>The simple keys are read first: <code>categories</code>, <code>currentUser</code> (parsed by <code>UserProfile.fromJson</code>), <code>autoReplies</code> and <code>templates</code>.</li>
+<li>Every entry of <code>peers</code> is parsed by <code>Peer.fromJson</code>, added to <code>AppState.peers</code> and stored in the private lookup map <code>_peerById</code> (peer id to <code>Peer</code>).</li>
+<li><code>posts</code>, <code>requests</code> and <code>chats</code> are parsed next. Their <code>userId</code> values are resolved through <code>_peerById</code>, which is why the peers must be parsed first.</li>
+<li><code>loaded</code> is set to <code>true</code> and <code>notifyListeners()</code> is called once. Until then <code>RootShell</code> shows a <code>CircularProgressIndicator</code> instead of the five tabs.</li>
+</ol>
+<pre class="code">Future&lt;void&gt; load() async {
+  final raw = await rootBundle.loadString('assets/mock_data.json');
+  final data = json.decode(raw) as Map&lt;String, dynamic&gt;;
+
+  categories = List&lt;String&gt;.from(data['categories'] as List);
+  me = UserProfile.fromJson(data['currentUser'] as Map&lt;String, dynamic&gt;);
+  _autoReplies = List&lt;String&gt;.from(data['autoReplies'] as List);
+  _templates = Map&lt;String, String&gt;.from(data['templates'] as Map);
+
+  for (final p in data['peers'] as List) {
+    final peer = Peer.fromJson(p as Map&lt;String, dynamic&gt;);
+    peers.add(peer);
+    _peerById[peer.id] = peer;
+  }
+  for (final p in data['posts'] as List) {
+    posts.add(SkillPost.fromJson(p as Map&lt;String, dynamic&gt;, _peerById));
+  }
+  for (final r in data['requests'] as List) {
+    requests.add(SwapRequest.fromJson(r as Map&lt;String, dynamic&gt;, _peerById));
+  }
+  for (final c in data['chats'] as List) {
+    threads.add(ChatThread.fromJson(c as Map&lt;String, dynamic&gt;, _peerById));
+  }
+  loaded = true;
+  notifyListeners();
+}</pre>
+<div class="callout note"><strong>In memory only.</strong> Nothing is ever written back to the JSON file or to the device. Likes, bookmarks, requests, chats and new posts exist only in memory and are lost when the app is closed (see the <a href="#t-limits">known limitations</a>).</div>
+<div class="callout warn"><strong>Fail-fast parsing.</strong> The parsers use plain casts (<code>as String</code>, <code>as int</code>) and null assertions (<code>peers[...]!</code>). A missing key, a value of the wrong type or an unknown <code>userId</code> therefore throws while loading. <code>load()</code> has no <code>try/catch</code>, so <code>loaded</code> would stay <code>false</code> and the spinner would stay on screen. Keys that the parsers do not know are simply ignored.</div>
+
+<h2>Top-level keys</h2>
+<table class="spec compact">
+<caption>Top-level keys of mock_data.json</caption>
+<thead><tr><th>Key</th><th>JSON type</th><th>Entries</th><th>Parsed into, and used for</th></tr></thead>
+<tbody>
+<tr><td><code>categories</code></td><td>array of strings</td><td>4</td><td><code>AppState.categories</code>: Tech, Design, Music, Languages. Source of the filter chips on Home (the <span class="ui">All</span> chip is added in code) and of the choices of the <span class="ui">Category</span> field on the Post form.</td></tr>
+<tr><td><code>currentUser</code></td><td>object</td><td>1</td><td><code>UserProfile</code> in <code>AppState.me</code>: the demo user whose profile, posts and chats the app shows.</td></tr>
+<tr><td><code>templates</code></td><td>object (string values)</td><td>4</td><td><code>AppState._templates</code>: sentences with <code>{placeholders}</code> that the app writes on the user's behalf (see below).</td></tr>
+<tr><td><code>autoReplies</code></td><td>array of strings</td><td>6</td><td><code>AppState._autoReplies</code>: the canned answers of the mock peers in chats.</td></tr>
+<tr><td><code>peers</code></td><td>array of objects</td><td>18</td><td><code>Peer</code> objects in <code>AppState.peers</code>, also indexed in <code>_peerById</code>. Everybody the user can meet in Explore.</td></tr>
+<tr><td><code>posts</code></td><td>array of objects</td><td>12</td><td><code>SkillPost</code> objects in <code>AppState.posts</code>. The order in the file is the order of the Home feed.</td></tr>
+<tr><td><code>requests</code></td><td>array of objects</td><td>4</td><td><code>SwapRequest</code> objects in <code>AppState.requests</code>; all are loaded as received (incoming) requests.</td></tr>
+<tr><td><code>chats</code></td><td>array of objects</td><td>3</td><td><code>ChatThread</code> objects in <code>AppState.threads</code>.</td></tr>
+</tbody>
+</table>
+<p>The Dart classes that receive this data are described in <a href="#t-models">Domain models</a>; the code that changes them at run time is described in <a href="#t-state">State management: AppState</a>.</p>
+
+<h2>Record layouts</h2>
+<h3>peers</h3>
+<table class="spec compact">
+<caption>Fields of one entry in peers</caption>
+<thead><tr><th>Key</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td>string</td><td>Unique, <code>u1</code> to <code>u18</code>. Posts, requests and chats refer to a peer by this value (as <code>userId</code>).</td></tr>
+<tr><td><code>name</code></td><td>string</td><td>Full name. The avatar initials come from it; its first word is used in generated sentences and SnackBars.</td></tr>
+<tr><td><code>area</code></td><td>string</td><td>Neighbourhood, for example Koramangala or HSR Layout. Searchable in Explore.</td></tr>
+<tr><td><code>distanceKm</code></td><td>number</td><td>Distance from the user in kilometres (0.6 to 9.8 in the bundled data). Explore sorts by it.</td></tr>
+<tr><td><code>color</code></td><td>string</td><td>Avatar colour as <code>#RRGGBB</code>, converted by <code>colorFromHex</code>.</td></tr>
+<tr><td><code>rating</code></td><td>number</td><td>4.3 to 5.0; shown with one decimal on the Explore card.</td></tr>
+<tr><td><code>swaps</code></td><td>integer</td><td>Whole number (4 to 22). Parsed into <code>Peer.swaps</code>, but no screen displays it in version 1.0.0.</td></tr>
+<tr><td><code>bio</code></td><td>string</td><td>Short description shown on the Explore card.</td></tr>
+<tr><td><code>teach</code></td><td>array of strings</td><td>Skills the peer teaches (two or three per peer). Searched in Explore.</td></tr>
+<tr><td><code>learn</code></td><td>array of strings</td><td>Skills the peer wants to learn (two per peer). Searched in Explore and compared with the user's skills when a swap request is written.</td></tr>
+</tbody>
+</table>
+
+<h3>posts</h3>
+<table class="spec compact">
+<caption>Fields of one entry in posts</caption>
+<thead><tr><th>Key</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td>string</td><td>Unique, <code>p1</code> to <code>p12</code>.</td></tr>
+<tr><td><code>userId</code></td><td>string</td><td>Id of the author; must be a peer id. The parser copies the author's name, colour, area and distance into the post, so they are not repeated in the file.</td></tr>
+<tr><td><code>category</code></td><td>string</td><td>One of <code>categories</code>. Used by the filter chips.</td></tr>
+<tr><td><code>skill</code></td><td>string</td><td>The skill the author teaches: headline of the card, and the skill that is requested when the user taps <span class="ui">Request Swap</span>.</td></tr>
+<tr><td><code>wants</code></td><td>string</td><td>The skill the author wants to learn; shown after <span class="ui">Wants to learn:</span>.</td></tr>
+<tr><td><code>description</code></td><td>string</td><td>Body text of the card.</td></tr>
+<tr><td><code>timeAgo</code></td><td>string</td><td>Display text such as "12 min ago" or "Yesterday". It is never parsed or updated.</td></tr>
+<tr><td><code>likes</code></td><td>integer</td><td>Initial number of likes. Must be a whole number (it is read with <code>as int</code>).</td></tr>
+</tbody>
+</table>
+
+<h3>requests</h3>
+<table class="spec compact">
+<caption>Fields of one entry in requests</caption>
+<thead><tr><th>Key</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td>string</td><td>Unique, <code>r1</code> to <code>r4</code>.</td></tr>
+<tr><td><code>userId</code></td><td>string</td><td>The peer who sent the request.</td></tr>
+<tr><td><code>offered</code></td><td>string</td><td>The skill the sender offers to teach; shown on the card as <span class="ui">They teach</span>.</td></tr>
+<tr><td><code>wanted</code></td><td>string</td><td>The skill the sender wants to learn from the user; shown as <span class="ui">You teach</span>.</td></tr>
+<tr><td><code>message</code></td><td>string</td><td>Text quoted on the received card.</td></tr>
+<tr><td><code>timeAgo</code></td><td>string</td><td>Display text, for example "10 min ago".</td></tr>
+</tbody>
+</table>
+<p>There is no <code>direction</code> key. <code>SwapRequest.fromJson</code> leaves the default <code>RequestDirection.incoming</code>, so this section holds received requests only. Requests sent by the user are created at run time.</p>
+
+<h3>chats</h3>
+<table class="spec compact">
+<caption>Fields of one entry in chats</caption>
+<thead><tr><th>Key</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td>string</td><td>Unique, <code>c1</code> to <code>c3</code>.</td></tr>
+<tr><td><code>userId</code></td><td>string</td><td>The chat partner.</td></tr>
+<tr><td><code>messages</code></td><td>array of objects</td><td>Messages in chronological order. Each has <code>fromMe</code> (boolean, true for the user's own bubble), <code>text</code> and <code>time</code> (display text such as "10:02 AM", "Yesterday" or "Mon").</td></tr>
+</tbody>
+</table>
+<p>A chat has no <code>swapCompleted</code> key: every loaded thread starts with <code>swapCompleted == false</code>, so it counts as an active swap until the user marks it as completed.</p>
+
+<h3>currentUser</h3>
+<table class="spec compact">
+<caption>Fields of currentUser</caption>
+<thead><tr><th>Key</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td>string</td><td><code>me</code>. It is not the id of any peer.</td></tr>
+<tr><td><code>name</code>, <code>college</code>, <code>bio</code></td><td>string</td><td>Shown in the header card of the Profile tab. The name is also copied into the user's own posts.</td></tr>
+<tr><td><code>area</code></td><td>string</td><td>Shown as "Near ..." in the Home header and used as the default of the <span class="ui">Area / Location</span> field on the Post form.</td></tr>
+<tr><td><code>color</code></td><td>string</td><td>Avatar colour as <code>#RRGGBB</code>.</td></tr>
+<tr><td><code>teach</code></td><td>array of strings</td><td>Four skills; shown as chips under <span class="ui">Skills I Teach</span>. Extended by <code>addPost</code> and read when a swap request chooses the skill to offer.</td></tr>
+<tr><td><code>learn</code></td><td>array of strings</td><td>Four skills; shown under <span class="ui">Skills I Want to Learn</span>. Extended by <code>addPost</code>.</td></tr>
+<tr><td><code>swapsCompleted</code></td><td>integer</td><td>Starts at 7. Shown as <span class="ui">Swaps Completed</span> and increased by one for every swap the user marks as completed.</td></tr>
+</tbody>
+</table>
+
+<h2>Text templates and auto-replies</h2>
+<p>The sentences that the app writes on the user's behalf (the message of a swap request, the chat messages after accepting or completing a swap, and the default post description) are not hard-coded in Dart. They are strings in <code>templates</code>, and <code>AppState._fill</code> inserts the values:</p>
+<pre class="code">/// Replaces {placeholders} in a JSON template.
+String _fill(String template, Map&lt;String, String&gt; values) {
+  var out = template;
+  values.forEach((key, value) =&gt; out = out.replaceAll('{$key}', value));
+  return out;
+}</pre>
+<h3>Placeholder grammar</h3>
+<ul>
+<li>A placeholder is a key in curly braces, such as <code>{name}</code>. Matching is exact and case-sensitive; there are no spaces, no nesting and no escape syntax.</li>
+<li>For every key and value in the map passed to <code>_fill</code>, every occurrence of <code>{key}</code> in the text built so far is replaced by the value (<code>String.replaceAll</code>), one key after the other.</li>
+<li>A placeholder for which <code>_fill</code> receives no value stays in the text unchanged; the template is not validated.</li>
+</ul>
+<table class="spec compact">
+<caption>Placeholders and where their values come from</caption>
+<thead><tr><th>Placeholder</th><th>Value</th><th>Used in</th></tr></thead>
+<tbody>
+<tr><td><code>{name}</code></td><td>First word of the peer's name (<code>peer.name.split(' ').first</code>).</td><td><code>swapRequest</code></td></tr>
+<tr><td><code>{skill}</code></td><td>In <code>swapRequest</code>: the skill the user wants to learn (the post's skill, or the peer's first taught skill when the request starts in Explore). In <code>postDescription</code>: the skill the user teaches.</td><td><code>swapRequest</code>, <code>postDescription</code></td></tr>
+<tr><td><code>{offered}</code></td><td>In <code>swapRequest</code>: the skill the user offers in return (chosen by <code>_skillToOffer</code>). In <code>swapAccepted</code>: <code>offered</code> of the accepted request.</td><td><code>swapRequest</code>, <code>swapAccepted</code></td></tr>
+<tr><td><code>{wanted}</code></td><td><code>wanted</code> of the accepted request.</td><td><code>swapAccepted</code></td></tr>
+<tr><td><code>{wants}</code></td><td>The skill the user wants to learn, from the Post form.</td><td><code>postDescription</code></td></tr>
+</tbody>
+</table>
+<pre class="code">"swapRequest": "Hi {name}! I would love to learn {skill} and can teach you {offered} in return.",
+"swapAccepted": "Swap accepted! {offered} &#x21C4; {wanted}. When are you free to get started?",
+"swapCompleted": "Swap marked as completed [check mark emoji] Thanks for teaching me!",
+"postDescription": "Happy to teach {skill}. Looking for someone who can help me with {wants}."</pre>
+<p>The <code>swapCompleted</code> text contains a check-mark emoji and the first entry of <code>autoReplies</code> a raised-hands emoji. Both are written out in words in this document.</p>
+<table class="spec compact">
+<caption>Where each template is used</caption>
+<thead><tr><th>Template</th><th>Filled in by</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td><code>swapRequest</code></td><td><code>_startSwap</code></td><td>Stored in <code>SwapRequest.message</code> of the new sent request. Only the received cards quote <code>message</code>; the sent cards do not display it.</td></tr>
+<tr><td><code>swapAccepted</code></td><td><code>acceptRequest</code></td><td>New message from the user in the chat thread. It is also the preview line of the thread in the Messages list.</td></tr>
+<tr><td><code>swapCompleted</code></td><td><code>completeSwap</code></td><td>New message from the user in the chat thread. It has no placeholders and is used as written.</td></tr>
+<tr><td><code>postDescription</code></td><td><code>addPost</code>, only when the description is empty</td><td><code>description</code> of the new post.</td></tr>
+</tbody>
+</table>
+<p>Worked example: when the user taps <span class="ui">Request Swap</span> on the first card (Priya Nair, skill "UI Design in Figma"), the stored message is "Hi Priya! I would love to learn UI Design in Figma and can teach you Flutter in return."</p>
+
+<h3>Auto-replies</h3>
+<p><code>sendMessage</code> picks one entry of <code>autoReplies</code> at random as the answer of the mock peer (see <a href="#t-state">State management: AppState</a>). The six entries are:</p>
+<ul>
+<li>Sounds great! (followed by a raised-hands emoji)</li>
+<li>Perfect, that works for me.</li>
+<li>Nice, I'll bring my laptop.</li>
+<li>Let me check my timetable and confirm.</li>
+<li>Awesome, looking forward to it!</li>
+<li>Can we do the library caf&eacute; this time?</li>
+</ul>
+
+<h2>How distance is shown</h2>
+<ul>
+<li><strong>Stored.</strong> Every peer has <code>distanceKm</code>. A <code>SkillPost</code> copies it from its author when it is parsed; the user's own posts get 0.</li>
+<li><strong>Formatted.</strong> <code>Peer.distanceLabel</code> returns <code>'${distanceKm.toStringAsFixed(1)} km away'</code>, one decimal, for example <span class="ui">0.6 km away</span>. <code>SkillPost.distanceLabel</code> returns <span class="ui">Your post</span> for the user's own posts.</li>
+<li><strong>Shown.</strong> Home cards, Explore cards and both kinds of request card show <em>area &bull; label</em>, for example "Koramangala &bull; 0.6 km away". The chat title bar shows the label under the peer's name.</li>
+<li><strong>Used for sorting.</strong> <code>searchPeers</code> sorts by <code>distanceKm</code>, nearest first, and the Explore header reads, for example, <span class="ui">18 peers &bull; sorted by distance</span>. The Home feed is not sorted by distance; it keeps the order of the file.</li>
+<li><strong>Not measured.</strong> The values are fixed numbers in the JSON. The app has no location dependency, so nothing is measured or updated.</li>
+</ul>
+
+<h2>Consistency rules</h2>
+<p>The code relies on a few properties of the bundled data. Some are enforced while loading, some only by convention, and one is guarded by a widget test.</p>
+<table class="spec compact">
+<caption>Rules obeyed by mock_data.json</caption>
+<thead><tr><th>Rule</th><th>Why it matters</th><th>Enforced by</th></tr></thead>
+<tbody>
+<tr><td>Ids are unique inside each array: <code>u1</code> to <code>u18</code>, <code>p1</code> to <code>p12</code>, <code>r1</code> to <code>r4</code>, <code>c1</code> to <code>c3</code>.</td><td>The lookup map <code>_peerById</code> would silently keep only the last peer with a repeated id. Ids generated at run time use the prefixes <code>new_</code>, <code>out_</code> and <code>chat_</code>, so they cannot clash.</td><td>Convention.</td></tr>
+<tr><td>Every <code>userId</code> in <code>posts</code>, <code>requests</code> and <code>chats</code> is the id of an existing peer.</td><td>The models store the resolved <code>Peer</code> or copy the author's data.</td><td>At load time: <code>peers[json['userId']]!</code> throws for an unknown id.</td></tr>
+<tr><td>Every post category is listed in <code>categories</code>.</td><td>Otherwise no filter chip selects the post and it appears under <span class="ui">All</span> only. All 12 posts use the four categories, three posts each.</td><td>Convention.</td></tr>
+<tr><td>Every peer teaches at least one skill.</td><td><code>requestSwapWithPeer</code> uses <code>peer.teach.first</code>.</td><td>Convention (the bundled peers teach two or three).</td></tr>
+<tr><td><code>currentUser.id</code> (<code>me</code>) is not a peer id.</td><td>A post whose author is not a known peer is treated as the user's own: <code>requestSwap</code> returns <code>SwapStart.ownPost</code> and <code>hasRequested</code> is false.</td><td>Convention.</td></tr>
+<tr><td>Feed authors, requesters and chat partners are three separate groups of peers.</td><td>Guarantees that <span class="ui">Request Swap</span> on a fresh feed always creates a request (see below).</td><td>Widget test <em>seed data is consistent: no feed author is already connected</em>.</td></tr>
+</tbody>
+</table>
+<div class="keep">
+<table class="spec compact">
+<caption>The three groups of peers in the bundled data</caption>
+<thead><tr><th>Group</th><th>Peers</th><th>Result of Request Swap</th></tr></thead>
+<tbody>
+<tr><td>Feed authors</td><td><code>u1</code> to <code>u11</code> (11 peers; Rohan Kapoor wrote two posts, <code>p2</code> and <code>p12</code>)</td><td>New sent request (<code>SwapStart.sent</code>)</td></tr>
+<tr><td>Requesters</td><td><code>u12</code> to <code>u15</code>: Rahul Verma, Kavya Shetty, Nikhil Bhat, Isha Banerjee</td><td>They have no post; from Explore the result is <code>requestWaiting</code></td></tr>
+<tr><td>Chat partners</td><td><code>u16</code> to <code>u18</code>: Meghana Pai, Sanjay Nambiar, Tara Mathew</td><td>They have no post; from Explore the result is <code>alreadyChatting</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>All 18 peers fall into exactly one group (11 + 4 + 3). The widget test compares the author of every post with the peers of all received requests and all threads:</p>
+<pre class="code">final connected = {
+  ...state.incomingRequests.map((r) =&gt; r.peer.id),
+  ...state.threads.map((t) =&gt; t.peer.id),
+};
+for (final post in state.posts) {
+  expect(
+    connected.contains(post.authorId),
+    isFalse,
+    reason: '${post.authorName} has a post AND an open request/chat',
+  );
+}</pre>
+
+<h2>JSON excerpt</h2>
+<p>One peer and one of the posts written by that peer, copied from the file. The post refers to its author through <code>userId</code>:</p>
+<pre class="code">{
+  "id": "u2", "name": "Rohan Kapoor", "area": "HSR Layout", "distanceKm": 1.2,
+  "color": "#F76B15", "rating": 4.7, "swaps": 11,
+  "bio": "Plays in the college band. Weekend jam sessions are my thing.",
+  "teach": ["Acoustic Guitar", "Music Theory"],
+  "learn": ["Python Basics", "Video Editing"]
+}
+
+{
+  "id": "p12", "userId": "u2", "category": "Music",
+  "skill": "Music Theory Made Easy", "wants": "Video Editing",
+  "description": "Understand scales, keys and chord progressions without the textbook headache.",
+  "timeAgo": "3 days ago", "likes": 19
+}</pre>
+
+<h2>Extending the data</h2>
+<p>New content needs no Dart change as long as the keys below are present. Run <code>flutter test</code> afterwards: the tests load the real file, the first one expects at least ten posts and exactly five filter chips (<span class="ui">All</span> plus four categories), and the consistency test guards the last rule above.</p>
+<h3>Add a peer</h3>
+<ol class="steps">
+<li>Append an object to <code>peers</code> with all ten keys (<code>id</code>, <code>name</code>, <code>area</code>, <code>distanceKm</code>, <code>color</code>, <code>rating</code>, <code>swaps</code>, <code>bio</code>, <code>teach</code>, <code>learn</code>) and a new unique id such as <code>u19</code>.</li>
+<li>Keep the types: <code>color</code> is a six-digit <code>#RRGGBB</code> string, <code>swaps</code> is a whole number, <code>distanceKm</code> and <code>rating</code> may be integers or decimals, and <code>teach</code> needs at least one entry.</li>
+<li>The peer now appears in Explore, sorted by distance. To give the peer a role, add a post, a request or a chat that refers to the id, and respect the consistency rules.</li>
+</ol>
+<h3>Add a post</h3>
+<ol class="steps">
+<li>Append an object to <code>posts</code> with <code>id</code>, <code>userId</code> (an existing peer id), <code>category</code> (one of <code>categories</code>), <code>skill</code>, <code>wants</code>, <code>description</code>, <code>timeAgo</code> and <code>likes</code> (a whole number).</li>
+<li>The position in the array is the position in the feed. Choose an author who has no entry in <code>requests</code> or <code>chats</code>.</li>
+</ol>
+<h3>Add a category</h3>
+<ol class="steps">
+<li>Add a string to <code>categories</code>. The chip row on Home and the <span class="ui">Category</span> choices on the Post form are both built from this list.</li>
+<li>Unknown category names get the default icon (<code>Icons.auto_awesome_rounded</code>) from <code>categoryIcon</code> in <code>lib/widgets/skill_card.dart</code>. For a specific icon, add a <code>case</code> to that function.</li>
+</ol>
+<h3>Change the sentences</h3>
+<p>Edit <code>templates</code> or <code>autoReplies</code> and keep the placeholders. All four template keys must stay, because the code reads them with <code>!</code>, and <code>autoReplies</code> needs at least one entry, because a reply is picked with <code>nextInt(_autoReplies.length)</code>.</p>
+</section>
+
+<section class="chapter" id="t-models">
+<h1>Domain models</h1>
+<p class="lead">The data classes live in <code>lib/models/models.dart</code>. They hold no application logic, only parsing and a few computed getters: <code>fromJson</code> factories build them from <a href="#t-data">the JSON file</a>, and <a href="#t-state"><code>AppState</code></a> creates, changes and removes them.</p>
+
+<h2>Conventions</h2>
+<ul>
+<li><strong>Parsing only.</strong> Every class except the enum has a <code>fromJson</code> factory. There is no <code>toJson</code>, because nothing is written back.</li>
+<li><strong>Resolved references.</strong> <code>SkillPost</code>, <code>SwapRequest</code> and <code>ChatThread</code> receive the map of all peers and resolve <code>json['userId']</code> with a null assertion (<code>!</code>).</li>
+<li><strong>Final unless stated.</strong> Fields are <code>final</code> except the ones marked as mutable below. All changes to those fields, and to the contents of <code>ChatThread.messages</code>, are made inside <code>AppState</code>; screens only read them.</li>
+<li><strong>Identity comparison.</strong> No class overrides <code>==</code> or <code>hashCode</code>. Instances are compared by identity, which is what <code>requests.remove(request)</code> and <code>threads.remove(thread)</code> rely on.</li>
+<li><strong>One import.</strong> The only import is <code>package:flutter/material.dart</code>, needed for <code>Color</code>.</li>
+</ul>
+
+<h2>Helper functions</h2>
+<p>Two top-level functions support the models and the avatars. Avatars are coloured circles with initials, so the app needs no image files.</p>
+<pre class="code">Color colorFromHex(String hex) {
+  final cleaned = hex.replaceAll('#', '');
+  return Color(int.parse('FF$cleaned', radix: 16));
+}
+
+String initialsOf(String name) {
+  final parts = name.trim().split(RegExp(r'\s+')).where((p) =&gt; p.isNotEmpty);
+  return parts.take(2).map((p) =&gt; p[0].toUpperCase()).join();
+}</pre>
+<table class="spec compact">
+<caption>Helper functions in models.dart</caption>
+<thead><tr><th>Function</th><th>Behaviour</th><th>Used by</th></tr></thead>
+<tbody>
+<tr><td><code>colorFromHex</code></td><td>Removes any <code>#</code>, puts <code>FF</code> (fully opaque) in front and parses the text as a hexadecimal colour. It expects six hex digits: <code>#5B5BD6</code> becomes <code>Color(0xFF5B5BD6)</code>.</td><td><code>Peer.fromJson</code>, <code>UserProfile.fromJson</code></td></tr>
+<tr><td><code>initialsOf</code></td><td>Trims the name, splits it at white space, ignores empty parts and joins the upper-cased first letters of the first two words: "Priya Nair" gives "PN". A one-word name gives one letter.</td><td>The <code>initials</code> getters of <code>Peer</code>, <code>UserProfile</code> and <code>SkillPost</code></td></tr>
+</tbody>
+</table>
+
+<h2>Model reference</h2>
+<h3>Peer</h3>
+<p>A person in the neighbourhood: someone who appears in Explore, writes feed posts, sends requests and chats. All fields are <code>final</code> and the constructor is <code>const</code>. The current user is a <code>UserProfile</code>, not a <code>Peer</code>.</p>
+<table class="spec compact">
+<caption>Peer: members</caption>
+<thead><tr><th>Member</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td><code>String</code></td><td>Unique id such as <code>u1</code>; the key of <code>AppState._peerById</code>.</td></tr>
+<tr><td><code>name</code>, <code>area</code>, <code>bio</code></td><td><code>String</code></td><td>Full name, neighbourhood and short description.</td></tr>
+<tr><td><code>distanceKm</code></td><td><code>double</code></td><td>Read with <code>(json['distanceKm'] as num).toDouble()</code>, so whole numbers are accepted too.</td></tr>
+<tr><td><code>color</code></td><td><code>Color</code></td><td>Avatar colour, parsed by <code>colorFromHex</code>.</td></tr>
+<tr><td><code>rating</code></td><td><code>double</code></td><td>Read like <code>distanceKm</code>.</td></tr>
+<tr><td><code>swaps</code></td><td><code>int</code></td><td>Read with <code>as int</code>. No screen displays it.</td></tr>
+<tr><td><code>teach</code>, <code>learn</code></td><td><code>List&lt;String&gt;</code></td><td>Copied with <code>List&lt;String&gt;.from</code>.</td></tr>
+<tr><td><code>Peer.fromJson(json)</code></td><td>factory</td><td>Builds a peer from one entry of <code>peers</code>.</td></tr>
+<tr><td><code>initials</code></td><td>getter, <code>String</code></td><td><code>initialsOf(name)</code>.</td></tr>
+<tr><td><code>distanceLabel</code></td><td>getter, <code>String</code></td><td>Distance with one decimal, for example <span class="ui">0.6 km away</span>.</td></tr>
+</tbody>
+</table>
+
+<h3>UserProfile</h3>
+<p>The current user. All fields are <code>final</code>; <code>AppState</code> never edits a profile but replaces the whole object with a copy.</p>
+<table class="spec compact">
+<caption>UserProfile: members</caption>
+<thead><tr><th>Member</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td><code>String</code></td><td><code>me</code> in the bundled data.</td></tr>
+<tr><td><code>name</code>, <code>college</code>, <code>area</code>, <code>bio</code></td><td><code>String</code></td><td>Shown on the Profile tab. <code>name</code> is also copied into the user's own posts; <code>area</code> feeds the Home header and the default of the Post form.</td></tr>
+<tr><td><code>color</code></td><td><code>Color</code></td><td>Avatar colour, parsed by <code>colorFromHex</code>.</td></tr>
+<tr><td><code>teach</code>, <code>learn</code></td><td><code>List&lt;String&gt;</code></td><td>Skills shown as chips on the Profile tab. Replaced by <code>copyWith</code> when the user posts a new skill.</td></tr>
+<tr><td><code>swapsCompleted</code></td><td><code>int</code></td><td>The <span class="ui">Swaps Completed</span> counter. Replaced by <code>copyWith</code> when a swap is completed.</td></tr>
+<tr><td><code>UserProfile.fromJson(json)</code></td><td>factory</td><td>Builds the profile from <code>currentUser</code>.</td></tr>
+<tr><td><code>copyWith({teach, learn, swapsCompleted})</code></td><td><code>UserProfile</code></td><td>Returns a copy in which only these three fields can differ; all other fields are kept.</td></tr>
+<tr><td><code>initials</code></td><td>getter, <code>String</code></td><td><code>initialsOf(name)</code>.</td></tr>
+</tbody>
+</table>
+
+<h3>SkillPost</h3>
+<p>A post of the Home feed. It is not immutable: three fields change when the user interacts with the card, so the constructor is not <code>const</code>.</p>
+<table class="spec compact">
+<caption>SkillPost: members</caption>
+<thead><tr><th>Member</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td><code>String</code></td><td><code>p1</code> to <code>p12</code> from the JSON; <code>new_N</code> for posts created by the user.</td></tr>
+<tr><td><code>authorId</code></td><td><code>String</code></td><td>Id of the author's peer, or <code>me</code> for the user's own posts.</td></tr>
+<tr><td><code>authorName</code>, <code>authorColor</code></td><td><code>String</code>, <code>Color</code></td><td>Copied from the author when the post is parsed.</td></tr>
+<tr><td><code>skill</code>, <code>wants</code></td><td><code>String</code></td><td>The skill taught and the skill the author wants to learn.</td></tr>
+<tr><td><code>category</code></td><td><code>String</code></td><td>One of <code>AppState.categories</code>.</td></tr>
+<tr><td><code>area</code></td><td><code>String</code></td><td>Copied from the author; for the user's own posts the value typed in the Post form.</td></tr>
+<tr><td><code>distanceKm</code></td><td><code>double</code></td><td>Copied from the author; 0 for the user's own posts.</td></tr>
+<tr><td><code>description</code>, <code>timeAgo</code></td><td><code>String</code></td><td>Body text and display text ("Just now" for the user's own posts).</td></tr>
+<tr><td><code>isMine</code></td><td><code>bool</code></td><td>Defaults to <code>false</code>, so it is always <code>false</code> for posts parsed from the JSON. <code>true</code> for posts created by <code>addPost</code>; the card then shows <span class="ui">Your post</span> instead of a request button.</td></tr>
+<tr><td><code>likes</code></td><td><code>int</code>, mutable</td><td>Starts with the JSON value (0 for new posts).</td></tr>
+<tr><td><code>liked</code>, <code>bookmarked</code></td><td><code>bool</code>, mutable</td><td>Both start as <code>false</code>.</td></tr>
+<tr><td><code>SkillPost.fromJson(json, peers)</code></td><td>factory</td><td>Looks up <code>json['userId']</code> in the peer map and copies name, colour, area and distance from that peer.</td></tr>
+<tr><td><code>initials</code></td><td>getter, <code>String</code></td><td><code>initialsOf(authorName)</code>.</td></tr>
+<tr><td><code>distanceLabel</code></td><td>getter, <code>String</code></td><td><span class="ui">Your post</span> if <code>isMine</code>, otherwise the distance with one decimal and " km away".</td></tr>
+</tbody>
+</table>
+
+<h3>SwapRequest and RequestDirection</h3>
+<p>A swap request, either received from a peer or sent by the user. All fields are <code>final</code> and the constructor is <code>const</code>. The enum <code>RequestDirection</code> has two values: <code>incoming</code> (received from a peer) and <code>outgoing</code> (sent by the user).</p>
+<table class="spec compact">
+<caption>SwapRequest: members</caption>
+<thead><tr><th>Member</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td><code>String</code></td><td><code>r1</code> to <code>r4</code> from the JSON; <code>out_N</code> for requests sent by the user.</td></tr>
+<tr><td><code>peer</code></td><td><code>Peer</code></td><td>The other person: the sender of a received request, the addressee of a sent one.</td></tr>
+<tr><td><code>offered</code></td><td><code>String</code></td><td>The skill the sender offers to teach. Received: what the peer teaches. Sent: the skill the user offers in return.</td></tr>
+<tr><td><code>wanted</code></td><td><code>String</code></td><td>The skill the sender wants to learn. Received: the skill the user would teach. Sent: the skill the user wants, taken from the post or from the peer's first taught skill.</td></tr>
+<tr><td><code>message</code></td><td><code>String</code></td><td>Taken from the JSON for received requests; generated from the <code>swapRequest</code> template for sent ones.</td></tr>
+<tr><td><code>timeAgo</code></td><td><code>String</code></td><td>Display text; "Just now" for sent requests.</td></tr>
+<tr><td><code>direction</code></td><td><code>RequestDirection</code></td><td>Defaults to <code>incoming</code>. <code>fromJson</code> does not read it, so every request parsed from the JSON is incoming.</td></tr>
+<tr><td><code>SwapRequest.fromJson(json, peers)</code></td><td>factory</td><td>Resolves <code>json['userId']</code> to a <code>Peer</code>.</td></tr>
+</tbody>
+</table>
+<p>The two skills keep the same meaning for both directions (what the sender teaches and what the sender wants to learn). The screens label them accordingly: a received card shows <span class="ui">They teach</span> and <span class="ui">You teach</span>, a sent card shows <span class="ui">You teach</span> and <span class="ui">You learn</span>.</p>
+
+<h3>ChatMessage</h3>
+<div class="keep">
+<table class="spec compact">
+<caption>ChatMessage: members</caption>
+<thead><tr><th>Member</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>text</code></td><td><code>String</code></td><td>Message text.</td></tr>
+<tr><td><code>fromMe</code></td><td><code>bool</code></td><td><code>true</code> for a bubble of the user (right side), <code>false</code> for the peer (left side).</td></tr>
+<tr><td><code>time</code></td><td><code>String</code></td><td>Display text. The JSON uses free text such as "10:02 AM", "Yesterday" or "Mon"; messages created in the app use the clock time in the form "4:07 PM".</td></tr>
+<tr><td><code>ChatMessage.fromJson(json)</code></td><td>factory</td><td>All fields are <code>final</code>; the constructor is <code>const</code>.</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>ChatThread</h3>
+<p>A conversation with one peer. The <code>messages</code> reference is <code>final</code>, but the list it points to grows as messages are added.</p>
+<table class="spec compact">
+<caption>ChatThread: members</caption>
+<thead><tr><th>Member</th><th>Type</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td><code>String</code></td><td><code>c1</code> to <code>c3</code> from the JSON; <code>chat_N</code> for threads created by accepting a request.</td></tr>
+<tr><td><code>peer</code></td><td><code>Peer</code></td><td>The chat partner.</td></tr>
+<tr><td><code>messages</code></td><td><code>List&lt;ChatMessage&gt;</code></td><td>Oldest first. Appended to by <code>acceptRequest</code>, <code>sendMessage</code> and <code>completeSwap</code>.</td></tr>
+<tr><td><code>swapCompleted</code></td><td><code>bool</code>, mutable</td><td>Starts as <code>false</code>; <code>fromJson</code> does not read it. Set by <code>completeSwap</code> and reset by <code>acceptRequest</code>.</td></tr>
+<tr><td><code>ChatThread.fromJson(json, peers)</code></td><td>factory</td><td>Resolves <code>json['userId']</code> and parses every entry of <code>messages</code>.</td></tr>
+<tr><td><code>last</code></td><td>getter, <code>ChatMessage?</code></td><td>The newest message, or <code>null</code> for an empty thread. Used for the preview line and the time in the Messages list.</td></tr>
+</tbody>
+</table>
+
+<h2>What changes at run time</h2>
+<div class="keep">
+<table class="spec compact">
+<caption>Mutable parts of the models and who changes them</caption>
+<thead><tr><th>Object</th><th>What changes</th><th>Changed by</th></tr></thead>
+<tbody>
+<tr><td><code>SkillPost</code></td><td><code>likes</code>, <code>liked</code></td><td><code>toggleLike</code></td></tr>
+<tr><td><code>SkillPost</code></td><td><code>bookmarked</code></td><td><code>toggleBookmark</code></td></tr>
+<tr><td><code>ChatThread</code></td><td>new entries in <code>messages</code></td><td><code>acceptRequest</code>, <code>sendMessage</code> (the user's message and the later reply), <code>completeSwap</code></td></tr>
+<tr><td><code>ChatThread</code></td><td><code>swapCompleted</code></td><td><code>completeSwap</code>, <code>acceptRequest</code></td></tr>
+<tr><td><code>UserProfile</code></td><td>replaced by a copy</td><td><code>addPost</code>, <code>completeSwap</code></td></tr>
+<tr><td><code>Peer</code>, <code>SwapRequest</code>, <code>ChatMessage</code></td><td>never changed after creation</td><td>(requests are added to and removed from <code>AppState.requests</code>, but not edited)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Relationships</h2>
+<div class="keep">
+<figure class="fig">
+<svg class="diagram" viewBox="0 0 720 330" role="img" aria-label="Class diagram of the domain models. SwapRequest and ChatThread refer to Peer. SkillPost only copies data from its author. SwapRequest has a RequestDirection. ChatThread holds ChatMessage objects. UserProfile has no relations to the other models.">
+<defs>
+<marker id="arrow-models" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+<path d="M0 0 L10 5 L0 10 z" fill="#5F5B73"/>
+</marker>
+</defs>
+<rect x="20" y="20" width="180" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="110" y="44" text-anchor="middle" font-size="13" font-weight="600">UserProfile</text>
+<text x="110" y="63" text-anchor="middle" font-size="12" fill="#5F5B73">AppState.me</text>
+<rect x="270" y="20" width="180" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="360" y="44" text-anchor="middle" font-size="13" font-weight="600">RequestDirection</text>
+<text x="360" y="63" text-anchor="middle" font-size="12" fill="#5F5B73">incoming / outgoing</text>
+<rect x="520" y="20" width="180" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="610" y="44" text-anchor="middle" font-size="13" font-weight="600">ChatMessage</text>
+<text x="610" y="63" text-anchor="middle" font-size="12" fill="#5F5B73">list in ChatThread</text>
+<rect x="20" y="130" width="180" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="110" y="154" text-anchor="middle" font-size="13" font-weight="600">SkillPost</text>
+<text x="110" y="173" text-anchor="middle" font-size="12" fill="#5F5B73">AppState.posts</text>
+<rect x="270" y="130" width="180" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="360" y="154" text-anchor="middle" font-size="13" font-weight="600">SwapRequest</text>
+<text x="360" y="173" text-anchor="middle" font-size="12" fill="#5F5B73">AppState.requests</text>
+<rect x="520" y="130" width="180" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="610" y="154" text-anchor="middle" font-size="13" font-weight="600">ChatThread</text>
+<text x="610" y="173" text-anchor="middle" font-size="12" fill="#5F5B73">AppState.threads</text>
+<rect x="250" y="250" width="220" height="56" rx="10" fill="#5B5BD6" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="360" y="274" text-anchor="middle" font-size="13" font-weight="600" fill="#FFFFFF">Peer</text>
+<text x="360" y="293" text-anchor="middle" font-size="12" fill="#FFFFFF">AppState.peers</text>
+<path d="M360 130 V78" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-models)"/>
+<path d="M610 130 V78" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-models)"/>
+<path d="M110 186 V278 H248" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-models)"/>
+<path d="M360 186 V248" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-models)"/>
+<path d="M610 186 V278 H472" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-models)"/>
+<text x="368" y="108" font-size="13">direction</text>
+<text x="618" y="108" font-size="13">messages</text>
+<text x="118" y="236" font-size="13">author data</text>
+<text x="368" y="222" font-size="13">peer</text>
+<text x="618" y="236" font-size="13">peer</text>
+</svg>
+<figcaption>Relationships between the domain models. An arrow points from the class that holds a reference to the class it refers to; grey text names the AppState field that holds the instances (RequestDirection and ChatMessage have no AppState field, so their grey text names the values or the list that contains them). SkillPost keeps no Peer: it copies the author's data when it is parsed.</figcaption>
+</figure>
+</div>
+<ul>
+<li><code>SkillPost</code> keeps <code>authorId</code> and copies the author's name, colour, area and distance when it is parsed. It holds no <code>Peer</code> reference.</li>
+<li><code>SwapRequest.peer</code> and <code>ChatThread.peer</code> point to the same <code>Peer</code> instance that is stored in <code>AppState.peers</code>; there is one object per person.</li>
+<li><code>UserProfile</code> is separate from <code>Peer</code>: the user is not in <code>peers</code>. It has no relation to the other models.</li>
+</ul>
+</section>
+
+<section class="chapter" id="t-state">
+<h1>State management: AppState</h1>
+<p class="lead">All application logic lives in one class, <code>AppState</code>, a <code>ChangeNotifier</code> provided at the root of the widget tree. This chapter documents its data, its API, the swap and chat flows and the rules it enforces.</p>
+
+<h2>Role of AppState</h2>
+<p><code>AppState</code> (<code>lib/state/app_state.dart</code>) is the single source of truth of the app and the only <code>ChangeNotifier</code> in the code base. It holds the data parsed from the JSON, four pieces of UI state (theme, selected tab, selected category and the Swaps focus signal) and every operation that changes them. Everything stays in memory: nothing is persisted and nothing uses the network.</p>
+<ul>
+<li><strong>One-way flow.</strong> A widget calls an <code>AppState</code> method. The method changes the fields and ends with <code>notifyListeners()</code>. Widgets that listen rebuild and read the new values. <code>AppState</code> has no <code>BuildContext</code>, so it never shows SnackBars; the calling widget does, often based on the value that the method returns.</li>
+<li><strong>Listening.</strong> Screens and widgets that must repaint when the state changes use <code>context.watch&lt;AppState&gt;()</code>. Widgets that trigger actions, or that are rebuilt by a watching parent, use <code>context.read&lt;AppState&gt;()</code>; <code>SkillCard</code>, for example, reads the state but is rebuilt by its parent <code>FeedScreen</code>, which watches it. <code>SkillSwapApp</code> uses <code>context.select</code> so that only a change of <code>themeMode</code> rebuilds the <code>MaterialApp</code>.</li>
+<li><strong>Single writer.</strong> Screens never change model fields themselves: likes, bookmarks, threads and messages are modified only inside <code>AppState</code>.</li>
+<li><strong>Not in AppState.</strong> Purely visual state stays in the widgets: the Explore search text, the Post form controllers and error state, scroll controllers and the <code>TabController</code> of the Swaps screen. <code>searchPeers</code> therefore takes the query as an argument and stores nothing.</li>
+</ul>
+<p>How the screens call these methods is described in the <a href="#t-screens">screens chapter</a>; the model classes are described in <a href="#t-models">Domain models</a>.</p>
+
+<h2>State fields</h2>
+<table class="spec compact">
+<caption>Public fields of AppState</caption>
+<thead><tr><th>Field</th><th>Type</th><th>Initial value</th><th>Changed by</th></tr></thead>
+<tbody>
+<tr><td><code>loaded</code></td><td><code>bool</code></td><td><code>false</code></td><td><code>load()</code> sets it to <code>true</code>.</td></tr>
+<tr><td><code>me</code></td><td><code>UserProfile</code></td><td><code>late</code>, assigned in <code>load()</code></td><td><code>load()</code>; replaced by a copy in <code>addPost</code> and <code>completeSwap</code>.</td></tr>
+<tr><td><code>categories</code></td><td><code>List&lt;String&gt;</code></td><td>empty</td><td><code>load()</code>.</td></tr>
+<tr><td><code>peers</code></td><td><code>List&lt;Peer&gt;</code></td><td>empty</td><td><code>load()</code> only.</td></tr>
+<tr><td><code>posts</code></td><td><code>List&lt;SkillPost&gt;</code></td><td>empty</td><td><code>load()</code>; <code>addPost</code> inserts at index 0.</td></tr>
+<tr><td><code>requests</code></td><td><code>List&lt;SwapRequest&gt;</code></td><td>empty</td><td><code>load()</code> (received requests); <code>_startSwap</code> adds sent ones; <code>cancelSentRequest</code>, <code>declineRequest</code> and <code>acceptRequest</code> remove entries. One list holds both directions.</td></tr>
+<tr><td><code>threads</code></td><td><code>List&lt;ChatThread&gt;</code></td><td>empty</td><td><code>load()</code>; <code>acceptRequest</code> and <code>sendMessage</code> put a thread at index 0.</td></tr>
+<tr><td><code>themeMode</code></td><td><code>ThemeMode</code></td><td><code>ThemeMode.light</code></td><td><code>setDark</code>.</td></tr>
+<tr><td><code>tabIndex</code></td><td><code>int</code></td><td><code>0</code></td><td><code>setTab</code>; <code>openSwaps</code> (sets 3); <code>addPost</code> (sets 0). Order of the tabs: 0 Home, 1 Explore, 2 Post, 3 Swaps, 4 Profile.</td></tr>
+<tr><td><code>selectedCategory</code></td><td><code>String</code></td><td><code>'All'</code></td><td><code>setCategory</code>; <code>addPost</code> (back to <code>'All'</code>).</td></tr>
+<tr><td><code>swapsFocus</code></td><td><code>SwapsFocus</code></td><td><code>SwapsFocus.requests</code></td><td><code>openSwaps</code>.</td></tr>
+<tr><td><code>swapsFocusTicket</code></td><td><code>int</code></td><td><code>0</code></td><td><code>openSwaps</code> increments it.</td></tr>
+</tbody>
+</table>
+<table class="spec compact">
+<caption>Private members of AppState</caption>
+<thead><tr><th>Member</th><th>Type</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>_autoReplies</code></td><td><code>List&lt;String&gt;</code></td><td>The <code>autoReplies</code> of the JSON; read by <code>sendMessage</code>.</td></tr>
+<tr><td><code>_templates</code></td><td><code>Map&lt;String, String&gt;</code></td><td>The <code>templates</code> of the JSON; <code>swapRequest</code>, <code>swapAccepted</code> and <code>postDescription</code> are read through <code>_fill</code>, <code>swapCompleted</code> is used as written.</td></tr>
+<tr><td><code>_peerById</code></td><td><code>Map&lt;String, Peer&gt;</code></td><td>Peer lookup by id; used by the <code>fromJson</code> factories, <code>requestSwap</code> and <code>hasRequested</code>.</td></tr>
+<tr><td><code>_rng</code></td><td><code>Random</code></td><td>Random source of <code>sendMessage</code> for the reply delay and the reply text.</td></tr>
+<tr><td><code>_idCounter</code></td><td><code>int</code></td><td>One shared counter for generated ids: <code>new_N</code> (<code>addPost</code>), <code>out_N</code> (<code>_startSwap</code>) and <code>chat_N</code> (<code>acceptRequest</code>). The ids never clash with each other or with the ids of the JSON (<code>p1</code>, <code>r1</code>, <code>c1</code>).</td></tr>
+</tbody>
+</table>
+<p>The private helper methods are <code>_startSwap</code>, <code>_skillToOffer</code>, <code>_fill</code> (see the <a href="#t-data">data layer</a>), <code>_withSkill</code> and <code>_now</code>.</p>
+
+<h2>Enumerations</h2>
+<h3>SwapStart</h3>
+<p>The result of trying to start a swap. <code>requestSwap</code> and <code>requestSwapWithPeer</code> return it, and the helper <code>showSwapFeedback</code> in <code>lib/widgets/skill_card.dart</code> turns it into a SnackBar. Home and Explore both call that helper, so they behave identically.</p>
+<pre class="code">enum SwapStart {
+  sent, // a new outgoing request was created
+  alreadyRequested, // an outgoing request to this peer already exists
+  requestWaiting, // the peer already sent the user a request
+  alreadyChatting, // the user already has an active chat with this peer
+  ownPost, // it is the user's own post
+}</pre>
+<table class="spec compact">
+<caption>SwapStart values and the reaction of the UI</caption>
+<thead><tr><th>Value</th><th>Meaning</th><th>Feedback in the UI</th></tr></thead>
+<tbody>
+<tr><td><code>sent</code></td><td>A new sent request was created and added to <code>requests</code>.</td><td>SnackBar <span class="ui">Swap request sent to Priya!</span> with the action <span class="ui">VIEW</span>, which calls <code>openSwaps(SwapsFocus.sent)</code>. The button changes to <span class="ui">Requested</span>.</td></tr>
+<tr><td><code>alreadyRequested</code></td><td>A sent request to this peer already exists. Nothing changes.</td><td>SnackBar <span class="ui">You already asked Priya for a swap.</span> without an action.</td></tr>
+<tr><td><code>requestWaiting</code></td><td>The peer has already sent the user a request. Nothing changes.</td><td>SnackBar <span class="ui">Kavya already sent you a request.</span> with the action <span class="ui">REVIEW</span> (<code>openSwaps(SwapsFocus.requests)</code>).</td></tr>
+<tr><td><code>alreadyChatting</code></td><td>The user already has an active chat with this peer. Nothing changes.</td><td>SnackBar <span class="ui">You are already swapping with Meghana.</span> with the action <span class="ui">CHAT</span> (<code>openSwaps(SwapsFocus.messages)</code>).</td></tr>
+<tr><td><code>ownPost</code></td><td>The post belongs to the user. Nothing changes.</td><td>Nothing is shown: <code>showSwapFeedback</code> returns at once. In practice the card shows a <span class="ui">Your post</span> chip instead of a request button.</td></tr>
+</tbody>
+</table>
+<p>The name in each message is the first word of the peer's name. <code>showSwapFeedback</code> clears the current SnackBars first and shows the new one with <code>persist: false</code>. In Flutter a SnackBar that has an action does not disappear by itself unless <code>persist</code> is <code>false</code>; the widget test <em>Request Swap adds a request; the SnackBar goes away by itself</em> guards this.</p>
+
+<h3>SwapsFocus</h3>
+<p>Which part of the Swaps tab should come to the front after <code>openSwaps</code>.</p>
+<table class="spec compact">
+<caption>SwapsFocus values</caption>
+<thead><tr><th>Value</th><th>Set by the SnackBar action</th><th>What the Swaps screen does</th></tr></thead>
+<tbody>
+<tr><td><code>requests</code></td><td><span class="ui">REVIEW</span></td><td>Selects the <span class="ui">Requests</span> sub-tab.</td></tr>
+<tr><td><code>sent</code></td><td><span class="ui">VIEW</span></td><td>Selects the <span class="ui">Requests</span> sub-tab and scrolls to the <span class="ui">Sent (N)</span> header (<code>Scrollable.ensureVisible</code> on a <code>GlobalKey</code>), retrying for a few frames until the header has been built.</td></tr>
+<tr><td><code>messages</code></td><td><span class="ui">CHAT</span></td><td>Selects the <span class="ui">Messages</span> sub-tab.</td></tr>
+</tbody>
+</table>
+<p><strong>The ticket.</strong> <code>openSwaps</code> sets <code>swapsFocus</code>, increments <code>swapsFocusTicket</code> and sets <code>tabIndex</code> to 3 in one step. <code>ChatScreen</code> remembers the last ticket it has handled (<code>_seenFocusTicket</code>) and reacts only when the number differs. The signal is therefore one-shot: it fires once per call, even when the same <code>SwapsFocus</code> value is requested twice in a row, and later rebuilds or ordinary tab switches never replay it. The widget test <em>SnackBar VIEW opens Requests and scrolls to the Sent card</em> parks the Swaps tab on Messages first and checks that <span class="ui">VIEW</span> still lands on the Sent section.</p>
+
+<h2>Public API reference</h2>
+<p>Every public member of <code>AppState</code> other than the fields above, grouped by purpose. "Notifies" means that <code>notifyListeners()</code> is called.</p>
+<table class="spec compact">
+<caption>Loading, theme and navigation</caption>
+<thead><tr><th>Member</th><th>Purpose</th><th>Side effects</th></tr></thead>
+<tbody>
+<tr><td><code>Future&lt;void&gt; load()</code></td><td>Reads and parses <code>mock_data.json</code> (see the <a href="#t-data">data layer</a>).</td><td>Fills <code>categories</code>, <code>me</code>, <code>peers</code>, <code>posts</code>, <code>requests</code>, <code>threads</code> and the private template, reply and lookup data; sets <code>loaded</code>; notifies once at the end. It appends to the lists, so it must be called only once; <code>main.dart</code> does that.</td></tr>
+<tr><td><code>bool get isDark</code></td><td><code>true</code> while <code>themeMode</code> is <code>ThemeMode.dark</code>.</td><td>None.</td></tr>
+<tr><td><code>void setDark(bool value)</code></td><td>Switches between the dark and the light theme.</td><td>Sets <code>themeMode</code>; notifies.</td></tr>
+<tr><td><code>void setTab(int index)</code></td><td>Selects a tab of the bottom navigation.</td><td>Sets <code>tabIndex</code>; notifies. There is no range check; the callers pass 0 to 4.</td></tr>
+<tr><td><code>void openSwaps(SwapsFocus focus)</code></td><td>Opens the Swaps tab and asks it to bring one section to the front.</td><td>Sets <code>swapsFocus</code>, increments <code>swapsFocusTicket</code>, sets <code>tabIndex</code> to 3; notifies.</td></tr>
+</tbody>
+</table>
+<table class="spec compact">
+<caption>Feed and posts</caption>
+<thead><tr><th>Member</th><th>Purpose</th><th>Side effects</th></tr></thead>
+<tbody>
+<tr><td><code>void setCategory(String category)</code></td><td>Selects a filter chip.</td><td>Sets <code>selectedCategory</code>; notifies. The value is not validated.</td></tr>
+<tr><td><code>List&lt;SkillPost&gt; get feedPosts</code></td><td>The posts Home should show: for <code>'All'</code> an unmodifiable copy of <code>posts</code>, otherwise the posts whose <code>category</code> equals <code>selectedCategory</code>.</td><td>None. The order is the order of <code>posts</code>: file order, with new posts first.</td></tr>
+<tr><td><code>List&lt;SkillPost&gt; get bookmarkedPosts</code></td><td>The posts with <code>bookmarked == true</code>, in the order of <code>posts</code>.</td><td>None. Feeds the saved-posts sheet and two counters.</td></tr>
+<tr><td><code>void toggleLike(SkillPost post)</code></td><td>Likes or unlikes a post.</td><td>Flips <code>post.liked</code> and changes <code>post.likes</code> by +1 or -1; notifies.</td></tr>
+<tr><td><code>void toggleBookmark(SkillPost post)</code></td><td>Saves or unsaves a post.</td><td>Flips <code>post.bookmarked</code>; notifies. The SnackBar ("Saved to bookmarks" or "Removed from bookmarks") comes from <code>SkillCard</code>.</td></tr>
+<tr><td><code>void addPost({skill, category, wants, area, description = ''})</code></td><td>Publishes a post of the user.</td><td>Inserts the post at index 0, updates <code>me</code>, resets the category and the tab; notifies. See "Posting a skill" below.</td></tr>
+</tbody>
+</table>
+<table class="spec compact">
+<caption>Swap requests</caption>
+<thead><tr><th>Member</th><th>Purpose</th><th>Side effects</th></tr></thead>
+<tbody>
+<tr><td><code>List&lt;SwapRequest&gt; get incomingRequests</code></td><td>The received requests (<code>direction == incoming</code>).</td><td>None; returns a new list on every call.</td></tr>
+<tr><td><code>List&lt;SwapRequest&gt; get sentRequests</code></td><td>The sent requests (<code>outgoing</code>).</td><td>None; returns a new list on every call.</td></tr>
+<tr><td><code>bool hasSentRequestTo(Peer peer)</code></td><td>Is there a sent request to this peer?</td><td>None. Derived from <code>requests</code>, so cancelling a request resets every <span class="ui">Requested</span> button.</td></tr>
+<tr><td><code>bool hasRequested(SkillPost post)</code></td><td>The same check for the author of a post; <code>false</code> if the author is not a known peer (the user's own posts).</td><td>None. The check is per peer, not per post: after one request, both posts of Rohan Kapoor show <span class="ui">Requested</span>.</td></tr>
+<tr><td><code>SwapStart requestSwap(SkillPost post)</code></td><td>The user taps <span class="ui">Request Swap</span> on a feed card. Returns <code>ownPost</code> for the user's own posts, otherwise the result of <code>_startSwap</code> with <code>post.skill</code> as the wanted skill.</td><td>Only the result <code>sent</code> changes anything: it adds a sent request and notifies.</td></tr>
+<tr><td><code>SwapStart requestSwapWithPeer(Peer peer)</code></td><td>The same from an Explore card; the wanted skill is <code>peer.teach.first</code>.</td><td>As above.</td></tr>
+<tr><td><code>void cancelSentRequest(SwapRequest request)</code></td><td>Withdraws a sent request.</td><td>Removes it from <code>requests</code>; notifies.</td></tr>
+<tr><td><code>ChatThread acceptRequest(SwapRequest request)</code></td><td>Accepts a received request and returns the chat thread of that peer.</td><td>Removes the request, creates or reuses the thread and adds the first message; notifies. See "Accepting a request" below.</td></tr>
+<tr><td><code>void declineRequest(SwapRequest request)</code></td><td>Declines a received request.</td><td>Removes it from <code>requests</code>; notifies. No chat is created.</td></tr>
+</tbody>
+</table>
+<table class="spec compact">
+<caption>Chat and Explore</caption>
+<thead><tr><th>Member</th><th>Purpose</th><th>Side effects</th></tr></thead>
+<tbody>
+<tr><td><code>ChatThread? threadFor(String peerId)</code></td><td>Finds the thread with a peer: the first thread whose <code>peer.id</code> matches, or <code>null</code>.</td><td>None.</td></tr>
+<tr><td><code>void sendMessage(ChatThread thread, String text)</code></td><td>Sends the user's message and schedules a mock reply.</td><td>Blank text (after <code>trim</code>): nothing happens. Otherwise it appends the message, moves the thread to index 0, notifies, and starts a <code>Timer</code> that appends a random reply and notifies again.</td></tr>
+<tr><td><code>void completeSwap(ChatThread thread)</code></td><td>Marks the swap of a thread as done.</td><td>Returns at once if <code>swapCompleted</code> is already <code>true</code>. Otherwise it sets the flag, adds 1 to <code>me.swapsCompleted</code>, appends the <code>swapCompleted</code> message and notifies.</td></tr>
+<tr><td><code>List&lt;Peer&gt; searchPeers(String query)</code></td><td>Peers that match a search text, nearest first. The query is trimmed and lower-cased; a peer matches if its name, its area, any skill it teaches or any skill it wants contains the text. A blank query matches every peer.</td><td>None. Returns a new list sorted by <code>distanceKm</code>, ascending. It does not notify and does not store the query.</td></tr>
+</tbody>
+</table>
+
+<h2>Values derived from the state</h2>
+<p>Several numbers and button states on screen are not stored anywhere; they are computed from the lists on every build.</p>
+<table class="spec compact">
+<caption>On-screen values and their sources</caption>
+<thead><tr><th>On-screen value</th><th>Computed from</th><th>Shown in</th></tr></thead>
+<tbody>
+<tr><td>Badge on the <span class="ui">Swaps</span> navigation item; <span class="ui">Requests (N)</span></td><td><code>incomingRequests.length</code>. The badge and the number in the tab label appear only while it is above zero; otherwise the tab reads <span class="ui">Requests</span>.</td><td><code>RootShell</code>; tab label of the Swaps screen</td></tr>
+<tr><td><span class="ui">Messages (N)</span></td><td><code>threads.length</code></td><td>Tab label of the Swaps screen</td></tr>
+<tr><td><span class="ui">Received (N)</span> and <span class="ui">Sent (N)</span></td><td><code>incomingRequests.length</code> and <code>sentRequests.length</code></td><td>Headers of the Requests list</td></tr>
+<tr><td><span class="ui">Active Chats</span></td><td><code>threads.length</code> (all threads, also those whose swap is completed)</td><td>Profile stat card</td></tr>
+<tr><td><span class="ui">Saved</span> and the bookmark badge</td><td><code>bookmarkedPosts.length</code></td><td>Profile stat card; Home header</td></tr>
+<tr><td><span class="ui">Swaps Completed</span></td><td><code>me.swapsCompleted</code></td><td>Profile stat card</td></tr>
+<tr><td><span class="ui">Requested</span> or <span class="ui">Request Swap</span></td><td><code>hasRequested(post)</code> or <code>hasSentRequestTo(peer)</code></td><td><code>SkillCard</code>, <code>PeerCard</code></td></tr>
+</tbody>
+</table>
+
+<h2>Guard order of the swap start</h2>
+<p>Both <code>requestSwap</code> and <code>requestSwapWithPeer</code> end in the private method <code>_startSwap</code>. It checks the situation in a fixed order and stops at the first condition that matches. The order matters only when several conditions are true at the same time.</p>
+<div class="keep">
+<table class="spec compact">
+<caption>Checks of the swap start, in order</caption>
+<thead><tr><th>Order</th><th>Check</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>In <code>requestSwap</code> only: <code>post.isMine</code>, or the author of the post is not a known peer</td><td>Return <code>SwapStart.ownPost</code></td></tr>
+<tr><td>2</td><td><code>hasSentRequestTo(peer)</code>: a sent request to this peer exists</td><td>Return <code>SwapStart.alreadyRequested</code></td></tr>
+<tr><td>3</td><td>A received request from this peer exists in <code>requests</code></td><td>Return <code>SwapStart.requestWaiting</code></td></tr>
+<tr><td>4</td><td><code>threadFor(peer.id)</code> returns a thread whose <code>swapCompleted</code> is <code>false</code></td><td>Return <code>SwapStart.alreadyChatting</code></td></tr>
+<tr><td>5</td><td>None of the above</td><td>Create the request, add it, notify, return <code>SwapStart.sent</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The code of the first four checks (doc comments left out):</p>
+<pre class="code">SwapStart requestSwap(SkillPost post) {
+  final peer = _peerById[post.authorId];
+  if (post.isMine || peer == null) return SwapStart.ownPost;
+  return _startSwap(peer, wanted: post.skill);
+}
+
+SwapStart requestSwapWithPeer(Peer peer) =&gt;
+    _startSwap(peer, wanted: peer.teach.first);
+
+SwapStart _startSwap(Peer peer, {required String wanted}) {
+  if (hasSentRequestTo(peer)) return SwapStart.alreadyRequested;
+  if (requests.any(
+    (r) =&gt; r.peer.id == peer.id &amp;&amp; r.direction == RequestDirection.incoming,
+  )) {
+    return SwapStart.requestWaiting;
+  }
+  final thread = threadFor(peer.id);
+  if (thread != null &amp;&amp; !thread.swapCompleted) {
+    return SwapStart.alreadyChatting;
+  }
+  ...</pre>
+<p>A thread whose swap is completed does not block a new request, so a user can start another swap with the same peer after finishing the first one. If all checks pass, the method builds the sent request:</p>
+<div class="keep">
+<table class="spec compact">
+<caption>Fields of a newly created sent request</caption>
+<thead><tr><th>Field</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td><code>'out_${_idCounter++}'</code></td></tr>
+<tr><td><code>peer</code></td><td>The peer from the card.</td></tr>
+<tr><td><code>offered</code></td><td><code>_skillToOffer(peer)</code> (see below).</td></tr>
+<tr><td><code>wanted</code></td><td>The skill the user wants: <code>post.skill</code> from Home, <code>peer.teach.first</code> from Explore.</td></tr>
+<tr><td><code>message</code></td><td>The <code>swapRequest</code> template filled with <code>name</code> (first word of the peer's name), <code>skill</code> (the wanted skill) and <code>offered</code>.</td></tr>
+<tr><td><code>timeAgo</code>, <code>direction</code></td><td><code>'Just now'</code> and <code>RequestDirection.outgoing</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<p>The skill to offer is chosen by a small helper: the first skill in <code>me.teach</code> that the peer wants to learn (compared ignoring case), otherwise the first skill the user teaches, otherwise the text "a skill".</p>
+<pre class="code">String _skillToOffer(Peer peer) {
+  for (final t in me.teach) {
+    if (peer.learn.any((l) =&gt; l.toLowerCase() == t.toLowerCase())) return t;
+  }
+  return me.teach.isNotEmpty ? me.teach.first : 'a skill';
+}</pre>
+
+<h2>Key flows</h2>
+<h3>Swap lifecycle</h3>
+<p>A sent request is created by the user and then waits. A received request is loaded from the JSON and is either declined or accepted. At run time only an accepted request creates a new chat (the three chats of the JSON exist from the start), and only a chat can be completed.</p>
+<div class="keep">
+<figure class="fig">
+<svg class="diagram" viewBox="0 0 720 316" role="img" aria-label="Swap lifecycle. A sent request stays pending until it is cancelled. A received request is either declined, which removes it, or accepted, which opens a chat thread. A chat thread can be completed, which adds one to the Swaps Completed counter.">
+<defs>
+<marker id="arrow-swaplife" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+<path d="M0 0 L10 5 L0 10 z" fill="#5F5B73"/>
+</marker>
+</defs>
+<rect x="20" y="20" width="250" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="145" y="44" text-anchor="middle" font-size="13" font-weight="600">Sent request</text>
+<text x="145" y="63" text-anchor="middle" font-size="12" fill="#5F5B73">pending until cancelled</text>
+<rect x="450" y="20" width="250" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="575" y="44" text-anchor="middle" font-size="13" font-weight="600">Cancelled</text>
+<text x="575" y="63" text-anchor="middle" font-size="12" fill="#5F5B73">removed from the sent list</text>
+<rect x="20" y="120" width="250" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="145" y="144" text-anchor="middle" font-size="13" font-weight="600">Received request</text>
+<text x="145" y="163" text-anchor="middle" font-size="12" fill="#5F5B73">loaded from mock_data.json</text>
+<rect x="450" y="120" width="250" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="575" y="144" text-anchor="middle" font-size="13" font-weight="600">Declined</text>
+<text x="575" y="163" text-anchor="middle" font-size="12" fill="#5F5B73">removed, no chat is created</text>
+<rect x="20" y="240" width="250" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="145" y="264" text-anchor="middle" font-size="13" font-weight="600">Chat thread</text>
+<text x="145" y="283" text-anchor="middle" font-size="12" fill="#5F5B73">created or moved to the top</text>
+<rect x="450" y="240" width="250" height="56" rx="10" fill="#5B5BD6" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="575" y="264" text-anchor="middle" font-size="13" font-weight="600" fill="#FFFFFF">Swap completed</text>
+<text x="575" y="283" text-anchor="middle" font-size="12" fill="#FFFFFF">Swaps Completed counter + 1</text>
+<path d="M270 48 H448" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-swaplife)"/>
+<path d="M270 148 H448" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-swaplife)"/>
+<path d="M145 176 V238" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-swaplife)"/>
+<path d="M270 268 H448" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-swaplife)"/>
+<text x="360" y="40" text-anchor="middle" font-size="13">cancelSentRequest</text>
+<text x="360" y="140" text-anchor="middle" font-size="13">declineRequest</text>
+<text x="156" y="212" font-size="13">acceptRequest</text>
+<text x="360" y="260" text-anchor="middle" font-size="13">completeSwap</text>
+</svg>
+<figcaption>Lifecycle of a swap. A sent request is created by <code>requestSwap</code> or <code>requestSwapWithPeer</code>; a received request comes from the JSON. Arrow labels are the <code>AppState</code> methods that cause the transition.</figcaption>
+</figure>
+</div>
+<ul>
+<li>A sent request has exactly one exit, <code>cancelSentRequest</code>. No code turns a sent request into a chat: the mock peers never reply to requests. This is an accepted limitation (see <a href="#t-limits">known limitations</a>); a sent request stays under <span class="ui">Sent (N)</span> until the user cancels it.</li>
+<li>After <code>completeSwap</code> the thread stays in the Messages list but no longer blocks a new request (check 4 of the guard order only matches threads with <code>swapCompleted == false</code>).</li>
+<li>If a request from a peer who already has a thread is accepted, <code>acceptRequest</code> reuses that thread and resets <code>swapCompleted</code>. The bundled data does not contain this case, because no requester already has a chat.</li>
+</ul>
+<div class="shots">
+<figure class="shot"><img src="screenshots/03_request_sent.png" alt="Home feed after pressing Request Swap: the button reads Requested and a SnackBar offers VIEW"><figcaption>After <span class="ui">Request Swap</span>: the button reads <span class="ui">Requested</span> and the SnackBar offers <span class="ui">VIEW</span>.</figcaption></figure>
+<figure class="shot"><img src="screenshots/10b_swaps_sent.png" alt="Swaps tab, Requests sub-tab scrolled down to the Sent section with one sent request"><figcaption>The sent request under <span class="ui">Sent (1)</span>, with <span class="ui">Awaiting reply</span> and <span class="ui">Cancel request</span>.</figcaption></figure>
+<figure class="shot"><img src="screenshots/17_request_accepted.png" alt="Swaps tab on the Messages sub-tab after accepting a request, with a SnackBar offering OPEN"><figcaption>After <span class="ui">Accept</span>: the new chat is listed under Messages and the SnackBar offers <span class="ui">OPEN</span>.</figcaption></figure>
+</div>
+
+<h3>Sending a request</h3>
+<ol class="steps">
+<li>The user taps <span class="ui">Request Swap</span> on a Home card or an Explore card. The button is disabled and reads <span class="ui">Requested</span> while <code>hasRequested(post)</code> (Home) or <code>hasSentRequestTo(peer)</code> (Explore) is true.</li>
+<li>The card calls <code>state.requestSwap(post)</code> or <code>state.requestSwapWithPeer(peer)</code> and hands the returned <code>SwapStart</code> to <code>showSwapFeedback</code>.</li>
+<li><code>_startSwap</code> runs the checks of the guard order. If one matches, its value is returned and nothing else happens.</li>
+<li>Otherwise the sent request is built, appended to <code>requests</code>, the listeners are notified and <code>SwapStart.sent</code> is returned.</li>
+<li>The widgets rebuild: the button reads <span class="ui">Requested</span> and the Requests list gets a <span class="ui">Sent (N)</span> section. The badge on the Swaps tab does not change, because it counts only received requests.</li>
+<li><code>showSwapFeedback</code> shows <span class="ui">Swap request sent to Priya!</span> with the action <span class="ui">VIEW</span>, which calls <code>openSwaps(SwapsFocus.sent)</code>.</li>
+</ol>
+<p>Worked example: for the first Home card (Priya Nair, "UI Design in Figma") Priya wants to learn Flutter, which the user teaches. The request therefore offers "Flutter", wants "UI Design in Figma" and carries the message "Hi Priya! I would love to learn UI Design in Figma and can teach you Flutter in return." The widget test <em>offered skill is one the user teaches and the peer wants</em> checks the offered skill.</p>
+
+<h3>Declining and cancelling</h3>
+<ul>
+<li><strong>Decline.</strong> <span class="ui">Decline</span> on a received card calls <code>declineRequest</code>, which removes the request. No chat is created. The card shows the SnackBar <span class="ui">Declined Kavya's request</span> (with the first name of the sender), and the badge and <span class="ui">Requests (N)</span> fall by one. Covered by the test <em>declining removes the request without creating a chat</em>.</li>
+<li><strong>Cancel.</strong> <span class="ui">Cancel request</span> on a sent card calls <code>cancelSentRequest</code>. Because <code>hasSentRequestTo</code> is derived from the list, the <span class="ui">Requested</span> button on Home and Explore returns to <span class="ui">Request Swap</span> without any extra code.</li>
+</ul>
+
+<h3>Accepting a request</h3>
+<p>The core of <code>acceptRequest</code>, from its first line to the reset of the swap flag:</p>
+<pre class="code">requests.remove(request);
+// Safety net: never keep a pending outgoing request to a connected peer.
+requests.removeWhere(
+  (r) =&gt;
+      r.peer.id == request.peer.id &amp;&amp;
+      r.direction == RequestDirection.outgoing,
+);
+var thread = threadFor(request.peer.id);
+if (thread == null) {
+  thread = ChatThread(
+    id: 'chat_${_idCounter++}',
+    peer: request.peer,
+    messages: [],
+  );
+  threads.insert(0, thread);
+} else {
+  threads.remove(thread);
+  threads.insert(0, thread);
+}
+thread.swapCompleted = false; // a new swap with this peer starts now</pre>
+<ol class="steps">
+<li>The user taps <span class="ui">Accept</span> on a received card. The card calls <code>onAccepted(state.acceptRequest(request))</code>.</li>
+<li><code>acceptRequest</code> removes the request and any sent request to the same peer, then creates the thread or moves the existing one to index 0, as in the code above.</li>
+<li>It appends the <code>swapAccepted</code> template, filled with <code>offered</code> and <code>wanted</code> of the request, as a message from the user with the time from <code>_now()</code>. Then it notifies and returns the thread.</li>
+<li>The method <code>_handleAccepted</code> in <code>lib/screens/chat_screen.dart</code> animates to the Messages sub-tab and shows <span class="ui">Swap accepted! Chat with Kavya is now open.</span> with the action <span class="ui">OPEN</span>, which opens <code>ChatDetailScreen</code> for the returned thread.</li>
+<li>The counters follow from the lists: <span class="ui">Requests (N)</span> and the Swaps badge fall by one; <span class="ui">Messages (N)</span> and <span class="ui">Active Chats</span> rise by one when a new thread was created.</li>
+</ol>
+<p>Worked example: for the request of Kavya Shetty (offers "Wireframing", wants "Flutter") the first chat message reads "Swap accepted! Wireframing &#x21C4; Flutter. When are you free to get started?" The widget test <em>accepting a request moves the peer into Messages</em> covers the flow.</p>
+
+<h3>Chat and the auto-reply</h3>
+<p>Sending a message is the only place where <code>AppState</code> uses a timer. The mock peer answers after a short random delay:</p>
+<pre class="code">void sendMessage(ChatThread thread, String text) {
+  final trimmed = text.trim();
+  if (trimmed.isEmpty) return;
+  thread.messages.add(ChatMessage(text: trimmed, fromMe: true, time: _now()));
+  // Move the active conversation to the top of the list.
+  threads.remove(thread);
+  threads.insert(0, thread);
+  notifyListeners();
+
+  Timer(Duration(milliseconds: 1200 + _rng.nextInt(800)), () {
+    thread.messages.add(
+      ChatMessage(
+        text: _autoReplies[_rng.nextInt(_autoReplies.length)],
+        fromMe: false,
+        time: _now(),
+      ),
+    );
+    notifyListeners();
+  });
+}</pre>
+<div class="keep">
+<figure class="fig">
+<svg class="diagram" viewBox="0 0 720 206" role="img" aria-label="Auto-reply mechanism. The user taps send. sendMessage adds the bubble and moves the thread to the top. The listeners are notified and the bubble appears. A timer of 1200 to 1999 milliseconds is scheduled. When it fires, a random entry of autoReplies is added and the listeners are notified again.">
+<defs>
+<marker id="arrow-autoreply" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+<path d="M0 0 L10 5 L0 10 z" fill="#5F5B73"/>
+</marker>
+</defs>
+<rect x="15" y="20" width="210" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="120" y="44" text-anchor="middle" font-size="13" font-weight="600">Send tapped</text>
+<text x="120" y="63" text-anchor="middle" font-size="12" fill="#5F5B73">blank text is ignored</text>
+<rect x="255" y="20" width="210" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="360" y="44" text-anchor="middle" font-size="13" font-weight="600">sendMessage()</text>
+<text x="360" y="63" text-anchor="middle" font-size="12" fill="#5F5B73">adds bubble, thread to top</text>
+<rect x="495" y="20" width="210" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="600" y="44" text-anchor="middle" font-size="13" font-weight="600">notifyListeners()</text>
+<text x="600" y="63" text-anchor="middle" font-size="12" fill="#5F5B73">your bubble appears</text>
+<rect x="495" y="130" width="210" height="56" rx="10" fill="#5B5BD6" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="600" y="154" text-anchor="middle" font-size="13" font-weight="600" fill="#FFFFFF">Timer scheduled</text>
+<text x="600" y="173" text-anchor="middle" font-size="12" fill="#FFFFFF">delay 1200 to 1999 ms</text>
+<rect x="255" y="130" width="210" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="360" y="154" text-anchor="middle" font-size="13" font-weight="600">Timer fires</text>
+<text x="360" y="173" text-anchor="middle" font-size="12" fill="#5F5B73">random autoReplies entry</text>
+<rect x="15" y="130" width="210" height="56" rx="10" fill="#EEEDFB" stroke="#5B5BD6" stroke-width="1.5"/>
+<text x="120" y="154" text-anchor="middle" font-size="13" font-weight="600">Reply added</text>
+<text x="120" y="173" text-anchor="middle" font-size="12" fill="#5F5B73">notifyListeners(), bubble</text>
+<path d="M225 48 H253" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-autoreply)"/>
+<path d="M465 48 H493" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-autoreply)"/>
+<path d="M600 76 V128" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-autoreply)"/>
+<path d="M495 158 H467" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-autoreply)"/>
+<path d="M255 158 H227" fill="none" stroke="#5F5B73" stroke-width="1.6" marker-end="url(#arrow-autoreply)"/>
+</svg>
+<figcaption>The auto-reply mechanism of <code>sendMessage</code>. The first four boxes run immediately; the last two run when the timer fires.</figcaption>
+</figure>
+</div>
+<ol class="steps">
+<li>On the chat screen the user types text and taps the send button (tooltip <span class="ui">Send message</span>). The Enter key of the keyboard does not send: the field is multi-line, so the keyboard offers a new-line key instead of a submit key. The field also has an <code>onSubmitted</code> handler that calls <code>_send</code>, but the new-line key never triggers it, so the send button is the only way to send. The method <code>_send</code> of <code>_ChatDetailScreenState</code> returns early for blank text; otherwise it calls <code>sendMessage(thread, text)</code> and clears the field.</li>
+<li><code>sendMessage</code> trims the text and returns if nothing is left. Nothing is added, nothing is notified and no timer is started.</li>
+<li>It appends the user's message, moves the thread to index 0 of <code>threads</code> (the Messages list shows the active conversation first) and notifies. The bubble appears.</li>
+<li>It starts a <code>Timer</code> of <code>1200 + _rng.nextInt(800)</code> milliseconds. <code>nextInt(800)</code> returns 0 to 799, so the delay is between 1200 and 1999 ms.</li>
+<li>When the timer fires, a <code>ChatMessage</code> with <code>fromMe: false</code> is appended. Its text is a random entry of <code>_autoReplies</code> (<code>_rng.nextInt(_autoReplies.length)</code>). The listeners are notified again and the reply bubble appears.</li>
+</ol>
+<ul>
+<li>Every call starts its own timer, so three quick messages produce three replies. A timer is never cancelled; the reply is added to the thread even if the user has already left the chat screen.</li>
+<li>The reply is chosen uniformly and independently, so the same text can come twice in a row. The reply does not move the thread again.</li>
+<li>The chat screen scrolls to the newest message whenever the message count changes: it jumps to the end when the chat opens and animates to the end for every message added afterwards. The widget test <em>sending a chat message updates the conversation</em> waits three seconds and expects the reply.</li>
+</ul>
+
+<h3>Completing a swap</h3>
+<pre class="code">void completeSwap(ChatThread thread) {
+  if (thread.swapCompleted) return;
+  thread.swapCompleted = true;
+  me = me.copyWith(swapsCompleted: me.swapsCompleted + 1);
+  thread.messages.add(
+    ChatMessage(
+      text: _templates['swapCompleted']!,
+      fromMe: true,
+      time: _now(),
+    ),
+  );
+  notifyListeners();
+}</pre>
+<ol class="steps">
+<li>In the overflow menu of the chat screen the user chooses <span class="ui">Mark swap as completed</span>. The item is enabled only while <code>thread.swapCompleted</code> is false; afterwards it reads <span class="ui">Swap completed</span> and is disabled.</li>
+<li>The screen calls <code>completeSwap(thread)</code>. If the flag is already set, the method returns at once, so a swap is never counted twice.</li>
+<li>Otherwise the flag is set, <code>me</code> is replaced by a copy with <code>swapsCompleted + 1</code>, the <code>swapCompleted</code> template is appended as a message from the user and the listeners are notified.</li>
+<li>The screen shows the SnackBar <span class="ui">Swap completed! Your counter went up by one.</span>, and the Profile tab shows the new <span class="ui">Swaps Completed</span> value (7 in the bundled data, 8 after one completion).</li>
+</ol>
+
+<h2>Posting a skill</h2>
+<p>The Post form validates the input and then calls <code>addPost</code>; the method itself does not validate anything.</p>
+<ol class="steps">
+<li>The user fills in <span class="ui">Skill I can teach</span>, <span class="ui">Category</span>, <span class="ui">Skill I want to learn</span> and <span class="ui">Area / Location</span>, optionally also <span class="ui">Short description (optional)</span>, and taps <span class="ui">Post to feed</span>. The method <code>_submit</code> in <code>lib/screens/post_screen.dart</code> runs the form validators. If one fails, nothing is posted and the form shows its error messages.</li>
+<li>With valid input the form calls <code>addPost</code> with the trimmed values.</li>
+<li><code>addPost</code> builds the post (see the table below) and inserts it at index 0 of <code>posts</code>, so it becomes the first card of the feed.</li>
+<li>It synchronises the profile: the skill the user teaches is added to <code>me.teach</code> and the skill the user wants to learn to <code>me.learn</code>, so both appear as chips on the Profile tab.</li>
+<li>It resets <code>selectedCategory</code> to <code>'All'</code> (a category filter could otherwise hide the new card) and <code>tabIndex</code> to 0 (Home), then notifies.</li>
+<li>The form clears its text fields and the category choice, puts <code>me.area</code> back into the area field, drops the keyboard focus and switches the automatic validation off again, so the emptied fields show no error messages. It then shows the SnackBar <code>"$skill" is now live on your feed!</code>, where <code>$skill</code> is the trimmed text of the first field. For the skill Home Cooking the SnackBar reads <span class="ui">"Home Cooking" is now live on your feed!</span></li>
+<li>On Home, <code>FeedScreen</code> notices that the id of the first post has changed and animates the list back to the top, so the new card is visible even if the feed had been scrolled down.</li>
+</ol>
+<table class="spec compact">
+<caption>Fields of a post created by addPost</caption>
+<thead><tr><th>Field</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td><code>id</code></td><td><code>'new_${_idCounter++}'</code></td></tr>
+<tr><td><code>authorId</code>, <code>authorName</code>, <code>authorColor</code></td><td><code>me.id</code>, <code>me.name</code>, <code>me.color</code></td></tr>
+<tr><td><code>skill</code>, <code>category</code>, <code>wants</code>, <code>area</code></td><td>The values of the form.</td></tr>
+<tr><td><code>distanceKm</code></td><td><code>0</code> (the card shows <span class="ui">Your post</span> instead of a distance).</td></tr>
+<tr><td><code>description</code></td><td>The text of the form, or, when it is empty, the <code>postDescription</code> template filled with <code>skill</code> and <code>wants</code>.</td></tr>
+<tr><td><code>timeAgo</code>, <code>isMine</code></td><td><code>'Just now'</code> and <code>true</code>.</td></tr>
+<tr><td><code>likes</code>, <code>liked</code>, <code>bookmarked</code></td><td>The defaults: 0, <code>false</code>, <code>false</code>.</td></tr>
+</tbody>
+</table>
+<p>The last lines of <code>addPost</code> replace <code>me</code> with a copy that carries the new skills, reset the category and the tab, and notify the listeners:</p>
+<pre class="code">// Keep the profile in sync: the new skills appear as chips there too.
+me = me.copyWith(
+  teach: _withSkill(me.teach, skill),
+  learn: _withSkill(me.learn, wants),
+);
+selectedCategory = 'All';
+tabIndex = 0;
+notifyListeners();</pre>
+<p>The helper <code>_withSkill</code> adds a skill only if the list does not contain it yet, ignoring letter case, so posting "flutter" does not add a second chip next to "Flutter":</p>
+<pre class="code">List&lt;String&gt; _withSkill(List&lt;String&gt; list, String skill) =&gt;
+    list.any((s) =&gt; s.toLowerCase() == skill.toLowerCase())
+    ? list
+    : [...list, skill];</pre>
+<p>The synchronisation has a functional effect: <code>_skillToOffer</code> reads <code>me.teach</code>, and a new skill is appended at the end of that list, so a skill that the user has just posted can be offered in later swap requests to peers who want to learn it. The user's own post is never the target of a request: its author id <code>me</code> is not a peer id, so <code>hasRequested</code> is false for it and <code>requestSwap</code> returns <code>ownPost</code>; the card shows <span class="ui">Your post</span> instead of a button. The widget tests <em>posting a skill adds it to the top of the feed and opens Home</em> and <em>a new post scrolls a scrolled-down feed back to the top</em> cover this flow.</p>
+
+<h2>Theme switch</h2>
+<ol class="steps">
+<li>On the Profile tab a <code>SwitchListTile</code> titled <span class="ui">Dark mode</span> shows <code>state.isDark</code> and calls <code>state.setDark</code> when it is toggled. Its subtitle reads <span class="ui">Easy on the eyes</span> in the dark theme and <span class="ui">Bright and clear</span> in the light theme.</li>
+<li><code>setDark(true)</code> stores <code>ThemeMode.dark</code>, <code>setDark(false)</code> stores <code>ThemeMode.light</code>, and the listeners are notified.</li>
+<li><code>SkillSwapApp</code> reads <code>themeMode</code> with <code>context.select&lt;AppState, ThemeMode&gt;</code>, so only a change of this one value rebuilds the <code>MaterialApp</code>. It passes the value as <code>themeMode</code> together with <code>theme: _buildTheme(Brightness.light)</code> and <code>darkTheme: _buildTheme(Brightness.dark)</code>; <code>_buildTheme</code> is defined in <code>lib/main.dart</code>. Flutter then uses the matching theme on every screen.</li>
+</ol>
+<p>The initial value is <code>ThemeMode.light</code>, and <code>ThemeMode.system</code> is not used anywhere in <code>lib</code>. The app therefore does not follow the system setting, and the choice is not saved: every start begins in the light theme. The widget test <em>profile shows data and the dark mode switch works</em> starts in the light theme, toggles the switch and checks that <code>themeMode</code> becomes <code>ThemeMode.dark</code> and that the brightness of the theme follows.</p>
+
+<h2>Invariants and error handling</h2>
+<h3>Invariants</h3>
+<ul>
+<li><strong>Notify after every change.</strong> Each method that changes data calls <code>notifyListeners()</code> afterwards (<code>sendMessage</code> calls it twice: when the message is sent and when the reply arrives). Calls that change nothing, such as a blank message, <code>completeSwap</code> on a completed thread or a blocked <code>requestSwap</code>, return without notifying.</li>
+<li><strong>One sent request per peer.</strong> Check 2 of the guard order refuses a second one, and the button is disabled while it exists.</li>
+<li><strong>Connected or pending, never both.</strong> <code>_startSwap</code> refuses a request while a received request or an active thread exists, and <code>acceptRequest</code> removes any sent request to the same peer.</li>
+<li><strong>One thread per peer.</strong> The three threads of the JSON belong to three different peers. At run time a thread is created only in <code>acceptRequest</code>, and only when <code>threadFor</code> finds none for that peer.</li>
+<li><strong>A swap is counted once.</strong> <code>completeSwap</code> returns at once when <code>swapCompleted</code> is already true, and only <code>acceptRequest</code> sets the flag back to false, because accepting a request starts a new swap with that peer.</li>
+<li><strong>Unique generated ids.</strong> One counter serves <code>new_</code>, <code>out_</code> and <code>chat_</code> ids.</li>
+<li><strong>Likes stay consistent.</strong> <code>likes</code> changes by one in either direction together with <code>liked</code>, so it never falls below its starting value.</li>
+<li><strong>The profile is replaced, not edited.</strong> The fields of <code>UserProfile</code> are <code>final</code>; <code>addPost</code> and <code>completeSwap</code> assign a new object returned by <code>copyWith</code> to <code>me</code>.</li>
+</ul>
+
+<h3>Edge cases</h3>
+<table class="spec compact">
+<caption>Behaviour in unusual situations</caption>
+<thead><tr><th>Situation</th><th>Behaviour</th></tr></thead>
+<tbody>
+<tr><td>Blank chat message</td><td>The chat screen does not call <code>sendMessage</code> and leaves the field as typed. <code>sendMessage</code> also trims the text and returns without any change, notification or timer.</td></tr>
+<tr><td>Post form with a missing field</td><td>The validators block the submit and show <span class="ui">Please enter a skill you can teach</span>, <span class="ui">Please pick a category</span>, <span class="ui">Please enter a skill you want to learn</span> or <span class="ui">Please enter your area</span>. A text field that contains only spaces counts as empty. After the first failed submit the fields validate again while the user edits them, so each message disappears as soon as its field is fixed. The test <em>validation messages disappear once the field is fixed</em> covers this. <code>addPost</code> is not called.</td></tr>
+<tr><td>Post without a description</td><td>The description is optional. When it is empty, the <code>postDescription</code> template provides the text.</td></tr>
+<tr><td>Skill typed in another letter case</td><td><code>_withSkill</code> ignores case, so no duplicate chip is added to the profile.</td></tr>
+<tr><td>Request Swap on the user's own post</td><td>Result <code>ownPost</code>; no SnackBar. The card shows <span class="ui">Your post</span> instead of the button.</td></tr>
+<tr><td>Request Swap for a peer who is already requested, waiting or in a chat</td><td>Results <code>alreadyRequested</code>, <code>requestWaiting</code> or <code>alreadyChatting</code>: an explanatory SnackBar and no new request. The test <em>Request Swap on a connected peer explains instead of duplicating</em> covers the last two.</td></tr>
+<tr><td>Cancelling a sent request</td><td>The request is removed and every <span class="ui">Requested</span> button for that peer returns to <span class="ui">Request Swap</span>.</td></tr>
+<tr><td>Accepting a request from a peer with a sent request or a thread</td><td>The sent request is removed; the existing thread is reused, moved to the top and its <code>swapCompleted</code> flag reset.</td></tr>
+<tr><td>Completing a swap twice</td><td>The second call returns at once; the counter is not increased again, and the menu item is disabled.</td></tr>
+<tr><td>Search with a blank text</td><td>The text is trimmed; every peer matches, sorted by distance. The test <em>Explore filters by skill/area and sorts by distance</em> checks the order.</td></tr>
+<tr><td>Search without a match</td><td>The list is empty and Explore shows <span class="ui">No peers match "..."</span>, with the typed text between the quotation marks. The same test covers this.</td></tr>
+<tr><td>Category without posts</td><td><code>feedPosts</code> is empty and Home shows <span class="ui">No posts in this category yet.</span> The chips only offer categories from the JSON, so this happens only when a category has no post.</td></tr>
+<tr><td>Missing or invalid JSON content</td><td>Loading fails (see the <a href="#t-data">data layer</a>); the app stays on the loading spinner.</td></tr>
+</tbody>
+</table>
+<div class="callout warn"><strong>Preconditions on the data.</strong> <code>AppState</code> trusts the bundled JSON and has no fallback for these assumptions: all four template keys exist (they are read with <code>!</code>), <code>autoReplies</code> is not empty (a reply is picked with <code>nextInt(_autoReplies.length)</code>), every peer teaches at least one skill (<code>peer.teach.first</code>) and <code>load()</code> is called exactly once. All of this holds for the bundled file.</div>
+
+<h3>Where the behaviour is tested</h3>
+<p>The widget tests in <code>test/widget_test.dart</code> drive the real app with the real JSON (see the <a href="#t-qa">quality assurance chapter</a>). They exercise the following parts of <code>AppState</code>.</p>
+<table class="spec compact">
+<caption>Widget tests that exercise AppState</caption>
+<thead><tr><th>Behaviour</th><th>Test</th></tr></thead>
+<tbody>
+<tr><td><code>load()</code>: <code>loaded</code>, <code>posts</code> and the filter chips</td><td><em>loads mock data and shows the feed</em></td></tr>
+<tr><td><code>setCategory</code> and <code>feedPosts</code></td><td><em>category chips filter the feed</em></td></tr>
+<tr><td>Seed data rules</td><td><em>seed data is consistent: no feed author is already connected</em></td></tr>
+<tr><td><code>toggleLike</code>, <code>toggleBookmark</code>, <code>bookmarkedPosts</code></td><td><em>like and bookmark toggles update state</em></td></tr>
+<tr><td><code>requestSwap</code> and the SnackBar</td><td><em>Request Swap adds a request; the SnackBar goes away by itself</em></td></tr>
+<tr><td><code>openSwaps</code> with <code>SwapsFocus.sent</code></td><td><em>SnackBar VIEW opens Requests and scrolls to the Sent card</em></td></tr>
+<tr><td><code>searchPeers</code></td><td><em>Explore filters by skill/area and sorts by distance</em></td></tr>
+<tr><td>Guards of <code>requestSwapWithPeer</code></td><td><em>Request Swap on a connected peer explains instead of duplicating</em></td></tr>
+<tr><td><code>_skillToOffer</code></td><td><em>offered skill is one the user teaches and the peer wants</em></td></tr>
+<tr><td><code>addPost</code></td><td><em>posting a skill adds it to the top of the feed and opens Home</em></td></tr>
+<tr><td><code>acceptRequest</code>, <code>declineRequest</code></td><td><em>accepting a request moves the peer into Messages</em>; <em>declining removes the request without creating a chat</em></td></tr>
+<tr><td><code>sendMessage</code> and the reply</td><td><em>sending a chat message updates the conversation</em></td></tr>
+<tr><td><code>setDark</code></td><td><em>profile shows data and the dark mode switch works</em></td></tr>
+<tr><td><code>setTab</code> (back button)</td><td><em>the Android back button goes Home before leaving the app</em></td></tr>
+</tbody>
+</table>
+<p><code>cancelSentRequest</code> and <code>completeSwap</code> have no dedicated widget test; their behaviour in this chapter is taken from the source code.</p>
+</section>
+
